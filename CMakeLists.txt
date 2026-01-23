@@ -17,8 +17,14 @@ add_executable(Roguelike main.cpp ${SCRIPT_FILES}
         Assets/Scripts/Enemies/Mouse.cpp
         Assets/Scripts/Enemies/Mouse.h)
 if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(Roguelike PRIVATE -O0 -g -fno-omit-frame-pointer -fsanitize=address,undefined)
-    target_link_options(Roguelike PRIVATE -fsanitize=address,undefined)
+    target_compile_options(Roguelike PRIVATE
+            -O0 -g3 -fno-omit-frame-pointer
+            -fsanitize=address,undefined
+            -fno-sanitize-recover=all
+    )
+    target_link_options(Roguelike PRIVATE
+            -fsanitize=address,undefined
+    )
 endif()
 target_include_directories(Roguelike PRIVATE
         ${CMAKE_SOURCE_DIR}/Assets/Scripts

@@ -12,7 +12,7 @@ class Mouse : public Entity
 {
     int id;
     Texture2D* texture = nullptr;
-    Collider collider = collider;
+    Collider collider;
     float rotation = 0.0f;
     Rectangle rect;
     Player* player;

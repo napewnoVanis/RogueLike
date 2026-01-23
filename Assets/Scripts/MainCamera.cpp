@@ -5,18 +5,22 @@
 #include "MainCamera.h"
 
 MainCamera::MainCamera()
+    : colliders{
+        Collider({160, 75, 60, 918}, this),
+        Collider({220, 75, 1482, 60}, this),
+        Collider({1702, 75, 60, 918}, this),
+        Collider({220, 933, 1482, 60}, this)
+      }
 {
     tag = Tag::Solid;
-    camera = Camera2D();
-    currentPosition = Vector2(0.0f, 0.0f);
+
+    camera = Camera2D{};
+    currentPosition = {0.0f, 0.0f};
     camera.target = currentPosition;
-    camera.offset = Vector2(0.0f, 0.0f);
+    camera.offset = {0.0f, 0.0f};
     camera.rotation = 0.0f;
     camera.zoom = 1.0f;
-    colliders[0] = Collider({160, 75, 60, 918}, this);
-    colliders[1] = Collider({220, 75, 1482, 60}, this);
-    colliders[2] = Collider({1702, 75, 60, 918}, this);
-    colliders[3] = Collider({220, 933, 1482, 60}, this);
+
     for (int i = 0; i < 4; i++) colliders[i].Register();
 }
 

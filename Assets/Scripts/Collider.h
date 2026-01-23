@@ -54,9 +54,24 @@ public:
     }
     void SetScale(float s) { scale = s; }
     float GetScale() const { return scale; }
-    void DebugDraw(Color color = RED){Color fill = { 0, 255, 0, 128 };
-        DrawRectangleRec(rectangle, fill);
+    void DebugDraw(Color color = RED)
+    {
+        Color fill = { 0, 255, 0, 128 };
+
+        switch (type)
+        {
+        case ColliderType::RECTANGLE:
+            DrawRectangleRec(rectangle, fill);
+            DrawRectangleLinesEx(rectangle, 2.0f, color);
+            break;
+
+        case ColliderType::CIRCLE:
+            DrawCircleV(circle.center, circle.radius, fill);
+
+            break;
+        }
     }
+
 };
 
 

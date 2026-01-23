@@ -20,7 +20,7 @@ Mouse::Mouse(float x, float y, int id)
     this->id = id;
     rect = { x, y, 114.0f, 114.0f };
     position = {x,y};
-    collider = Collider(rect, this);
+    collider = Collider(Circle({x, y},57), this);
     collider.Register();
     tag = Tag::Enemy;
     hp = 20;
@@ -33,13 +33,13 @@ Mouse::Mouse(float x, float y, int id)
     LoadObstacleTextures();
     texture = &mouseTex;
     auto& colliders = Collider::GetAllColliders();
-    for (auto& othercollider : colliders)
-    {
-        if (othercollider->GetParent()->GetTag()==Tag::Player)
-        {
-            player = dynamic_cast<Player*>(othercollider->GetParent());
-        }
-    }
+     for (auto& othercollider : colliders)
+     {
+         if (othercollider->GetParent()->GetTag()==Tag::Player)
+         {
+             player = dynamic_cast<Player*>(othercollider->GetParent());
+         }
+     }
 }
 
 Mouse::~Mouse()
@@ -52,8 +52,8 @@ void Mouse::Draw()
 {
     Rectangle src = { 0.0f, 0.0f, (float)texture->width, (float)texture->height };
     Rectangle dest = {
-        rect.x + rect.width / 2.0f,
-        rect.y + rect.height / 2.0f,
+        rect.x ,
+        rect.y ,
         rect.width,
         rect.height
     };
@@ -73,8 +73,9 @@ float Mouse::AngleToPlayer()
     Vector2 p = player->GetPosition();
     float a = atan2f(p.y - m.y, p.x - m.x) * RAD2DEG;
     if (a < 0) a += 360.0f;
+    a += 180.0f;
+    if (a >= 360.0f) a -= 360.0f;
     return a;
-
 }
 void Mouse::Move(float dt)
 {
@@ -84,7 +85,8 @@ void Mouse::Move(float dt)
     position.y -= sinf(r) * speed * dt;
     rect.x = position.x;
     rect.y = position.y;
-    collider.SetRectangle(rect);
+    Circle c = Circle({position.x, position.y},57);
+    collider.SetCircle(c);
     CollisionCheck(old);
 }
 
