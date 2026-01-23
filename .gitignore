@@ -1,0 +1,21 @@
+# CLion/JetBrains
+.idea/
+*.iml
+
+# CMake build dirs
+cmake-build-*/
+build*/
+Debug/
+Build/
+
+# Compiled
+*.o
+*.a
+*.so
+*.out
+
+# OS
+.DS_Store
+
+# Logs
+*.log

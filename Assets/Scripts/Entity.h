@@ -1,0 +1,25 @@
+//
+// Created by user on 10.11.2025.
+//
+
+#ifndef ROGUELIKE_ENTITY_H
+#define ROGUELIKE_ENTITY_H
+
+#include "Asset.h"
+#include <raylib.h>
+#include <Collider.h>
+
+class Entity : public Asset
+{
+    protected:
+    Collider collider;
+    float hp;
+    float speed;
+    float size;
+    public:
+    float GetHP() { return hp; }
+
+};
+
+
+#endif //ROGUELIKE_ENTITY_H

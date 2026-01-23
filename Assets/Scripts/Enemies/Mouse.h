@@ -1,0 +1,38 @@
+//
+// Created by vanya on 1/12/26.
+//
+
+#ifndef ROGUELIKE_MOUSE_H
+#define ROGUELIKE_MOUSE_H
+#include "Entity.h"
+#include "Player.h"
+
+
+class Mouse : public Entity
+{
+    int id;
+    Texture2D* texture = nullptr;
+    Collider collider = collider;
+    float rotation = 0.0f;
+    Rectangle rect;
+    Player* player;
+    bool moving;
+    bool rotating;
+    float newAngle;
+    float damage;
+    public:
+    Mouse(float x, float y, int id);
+    ~Mouse();
+    void Draw() override;
+    void SetRotation(float angle);
+    void Rotate(float deltaAngle);
+    void Update() override;
+    void Move(float dt);
+    float AngleToPlayer();
+    float RandomAngle();
+    void CollisionCheck(Vector2 oldPos);
+
+};
+
+
+#endif //ROGUELIKE_MOUSE_H
