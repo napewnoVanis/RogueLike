@@ -21,7 +21,7 @@ int main()
 
     RenderTexture2D target = LoadRenderTexture(VIRTUAL_W, VIRTUAL_H);
 
-    Player player("Assets/Sprites/Player", 500, 2.5, 10, { 500, 500 });
+    Player player("Assets/Sprites/Player", 500, 2.5, 10, { 800, 750 });
     //Enemy enemy("Assets/Sprites/Player", 500, 3, 10, { 700, 700 });
     Mouse mouse(700, 750, 1);
     Floor one(15, 1);
@@ -52,6 +52,7 @@ int main()
 
         player.Update();
         mouse.Update();
+        //enemy.Update();
         BeginTextureMode(target);
         ClearBackground(RAYWHITE);
 
@@ -69,7 +70,7 @@ int main()
         one.Draw();
         EndMode2D();
 
-        std::string s = std::to_string(player.GetPosition().x) + "," + std::to_string(player.GetPosition().y);
+        std::string s = std::to_string(player.GetHP()) + "," + std::to_string(mouse.GetHP());
         DrawText(s.c_str(), 20, 20, 30, GRAY);
         EndTextureMode();
         int sw = GetRenderWidth();

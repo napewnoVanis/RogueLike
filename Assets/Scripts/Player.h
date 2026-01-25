@@ -13,13 +13,17 @@
 #include <vector>
 
 #include "MainCamera.h"
+#include "Weapon.h"
 
 class Player : public Entity
 {
     private:
     MainCamera camera;
+    unique_ptr<Weapon> weapons[3];
+    Weapon* currentweapon;
     bool invincible =false;
     float invincibleTimer = 0.0f;
+    MODE mode = MODE::HandPistol;
     enum Direction {
         DOWN = 0,
         RIGHT = 2,
@@ -39,7 +43,10 @@ class Player : public Entity
     void Draw() override;
     void Update() override;
     Camera2D& GetCamera(){return camera.GetCamera();}
-    void Damage(float damage);
+    void Damage(float damage) override;
+    void ApplyGhost(bool apply);
+    void ApplyRicochet(bool apply);
+    void SetWeapon(MODE m);
 };
 
 

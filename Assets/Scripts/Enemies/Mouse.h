@@ -31,7 +31,7 @@ class Mouse : public Entity
     float AngleToPlayer();
     float RandomAngle();
     void CollisionCheck(Vector2 oldPos);
-
+    void Damage(float damage) override;
 };
 
 

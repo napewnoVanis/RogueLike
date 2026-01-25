@@ -55,7 +55,7 @@ void Room::SetDoors(vector<unique_ptr<Room>>& allRooms)
 void Room::FillRoom(Tag tag, int lvl)
 {
     int EnemyAmount    = 0;
-    int ObstacleAmount = Run::GenerateinRange(0, 10, tag, lvl);
+    int ObstacleAmount = Run::GenerateinRange(0, 7, tag, lvl);
 
     int minI = 2;
     int maxI = GRID_W - 2;

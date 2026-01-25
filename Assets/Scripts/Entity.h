@@ -18,6 +18,7 @@ class Entity : public Asset
     float size;
     public:
     float GetHP() { return hp; }
+    virtual void Damage(float damage){};
 
 };
 

@@ -4,8 +4,10 @@
 
 #include "Enemy.h"
 
+#include "Weapon.h"
+
 Enemy::Enemy(const std::string &folderpath, float speed, float size, float hp, Vector2 position) {
-    this->tag==Tag::Enemy;
+    this->tag=Tag::Enemy;
     this->speed = speed;
     this->size = size;
     this->hp = hp;
@@ -26,9 +28,7 @@ Enemy::Enemy(const std::string &folderpath, float speed, float size, float hp, V
         sprites.push_back(texture);
     }
     frame=0;
-    Rectangle rectangle = {position.x, position.y, sprites[frame].width*size/10, sprites[frame].height * size/10};
-    collider = Collider(rectangle, this);
-    collider.Register();
+    weapon = make_unique<Laser>(*this);
 }
 Enemy::~Enemy() {
     for (auto &tex : sprites)
@@ -38,7 +38,8 @@ Enemy::~Enemy() {
 void Enemy::Draw() {
     Texture2D &texture = sprites[frame];
     DrawTextureEx(texture, position, 0.0f, size/10, WHITE);
+    weapon->Draw();
 }
 void Enemy::Update() {
-
+    weapon->Update();
 }

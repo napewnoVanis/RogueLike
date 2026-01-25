@@ -10,7 +10,7 @@
 #include "Door.h"
 using namespace std;
 
-Player::Player(const string &folderpath, float speed, float size, float hp, Vector2 position){
+Player::Player(const string &folderpath, float speed, float size, float hp, Vector2 position) {
     this->tag = Tag::Player;
     this->speed = speed;
     this->size = size;
@@ -35,6 +35,11 @@ Player::Player(const string &folderpath, float speed, float size, float hp, Vect
     Rectangle rectangle = {position.x, position.y, sprites[8].width*size/10, sprites[8].height * size/10};
     collider.Init(rectangle, files, this);
     collider.Register();
+    weapons[0] = std::make_unique<HandPistol>(*this);
+    weapons[1] = std::make_unique<Laser>(*this);
+    weapons[2] = std::make_unique<FireExtinguisher>(*this);
+    mode = MODE::HandPistol;
+    currentweapon = weapons[int(mode)].get();
 
 }
 Player::~Player(){
@@ -45,6 +50,7 @@ Player::~Player(){
 void Player::Draw() {
     Texture2D &texture = sprites[frame];
     DrawTextureEx(texture, position, 0.0f, scale, WHITE);
+    currentweapon->Draw();
 }
 void Player::Move(float &dt, bool &moving) {
     if (IsKeyDown(KEY_UP)) {
@@ -122,6 +128,15 @@ void Player::Update() {
     collider.SetScale(scale);
     CollisionCheck(oldposition, moving);
     Animate(dt, moving);
+    currentweapon->Update();
+
+    if (IsKeyDown(KEY_ONE)) SetWeapon(MODE::HandPistol);
+    if (IsKeyDown(KEY_TWO)) SetWeapon(MODE::Laser);
+    if (IsKeyDown(KEY_THREE)) SetWeapon(MODE::FireExtinguisher);
+    if (IsKeyDown(KEY_FOUR)) ApplyGhost(true);
+    if (IsKeyDown(KEY_FIVE)) ApplyGhost(false);
+    if (IsKeyDown(KEY_SIX)) ApplyRicochet(true);
+    if (IsKeyDown(KEY_SEVEN)) ApplyRicochet(false);
 }
 void Player::InvincibleTimer(float &dt) {
     if (invincible) {
@@ -130,4 +145,26 @@ void Player::InvincibleTimer(float &dt) {
             invincible = false;
         }
     }
+}
+
+void Player::ApplyGhost(bool apply)
+{
+    for (auto &weapon : weapons)
+    {
+        weapon->SetGhost(apply);
+    }
+}
+
+void Player::ApplyRicochet(bool apply)
+{
+    for (auto &weapon : weapons)
+    {
+        weapon->SetRicochet(apply);
+    }
+}
+
+void Player::SetWeapon(MODE m)
+{
+    mode = m;
+    currentweapon = weapons[(int)mode].get();
 }

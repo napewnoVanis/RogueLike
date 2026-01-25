@@ -161,3 +161,8 @@ void Mouse::Rotate(float deltaAngle)
 {
     rotation += deltaAngle;
 }
+
+void Mouse::Damage(float damage)
+{
+    hp -= damage;
+}
