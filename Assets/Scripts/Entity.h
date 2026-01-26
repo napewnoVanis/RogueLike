@@ -16,10 +16,12 @@ class Entity : public Asset
     float hp;
     float speed;
     float size;
+    float damage;
     public:
     float GetHP() { return hp; }
     virtual void Damage(float damage){};
-
+    float GetDamage() { return damage; }
+    bool IsDead() { return hp <= 0.0f; }
 };
 
 

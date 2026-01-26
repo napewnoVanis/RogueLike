@@ -21,7 +21,7 @@ static void LoadObstacleTextures()
 Block::Block(float x, float y, ObstacleType type)
     : rectangle{ x, y, 114.0f, 114.0f }
 {
-    collider = Collider(rectangle, this);
+    collider = Collider({x,y,100,100}, this);
     tag = Tag::Solid;
     LoadObstacleTextures();
 
@@ -67,7 +67,7 @@ void Block::Draw()
     Vector2 origin = { rectangle.width / 2.0f, rectangle.height / 2.0f };
 
     DrawTexturePro(*texture, src, dest, origin, rotation, WHITE);
-    //collider.DebugDraw();
+    collider.DebugDraw();
 }
 
 void Block::SetRotation(float angle)

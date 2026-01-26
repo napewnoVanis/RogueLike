@@ -15,31 +15,44 @@ static void LoadObstacleTextures()
     g_obstacleTexturesLoaded = true;
 }
 
-Mouse::Mouse(float x, float y, int id)
+Mouse::Mouse(float x, float y, int id, bool boss)
 {
+    this->boss=boss;
     this->id = id;
-    rect = { x, y, 114.0f, 114.0f };
-    position = {x,y};
-    collider = Collider(Circle({x, y},57), this);
-    collider.Register();
+    position = {x+60,y+60};
+    if (boss)
+    {
+        hp=10;
+        size=2;
+        speed=500;
+        damage=5;
+    }
+    else
+    {
+        hp = 1;
+        size = 1;
+        speed = 200;
+        damage = 1;
+    }
     tag = Tag::Enemy;
-    hp = 20;
-    size = 1;
-    speed = 200;
-    damage = 1;
+    circle = Circle(position,50*size);
+    collider = Collider(circle, this);
+    collider.Register();
+
     player=nullptr;
     moving=false;
     rotating=false;
     LoadObstacleTextures();
     texture = &mouseTex;
+
     auto& colliders = Collider::GetAllColliders();
-     for (auto& othercollider : colliders)
-     {
-         if (othercollider->GetParent()->GetTag()==Tag::Player)
-         {
-             player = dynamic_cast<Player*>(othercollider->GetParent());
-         }
-     }
+    for (auto& othercollider : colliders)
+    {
+        if (othercollider->GetParent()->GetTag()==Tag::Player)
+        {
+            player = dynamic_cast<Player*>(othercollider->GetParent());
+        }
+    }
 }
 
 Mouse::~Mouse()
@@ -51,13 +64,12 @@ Mouse::~Mouse()
 void Mouse::Draw()
 {
     Rectangle src = { 0.0f, 0.0f, (float)texture->width, (float)texture->height };
-    Rectangle dest = {
-        rect.x ,
-        rect.y ,
-        rect.width,
-        rect.height
-    };
-    Vector2 origin = { rect.width / 2.0f, rect.height / 2.0f };
+
+    float w = (circle.radius*2 + 14);
+    float h = (circle.radius*2 + 14);
+
+    Rectangle dest = { circle.center.x, circle.center.y, w, h };
+    Vector2 origin = { w/2.0f, h/2.0f };
 
     DrawTexturePro(*texture, src, dest, origin, rotation, WHITE);
     collider.DebugDraw();
@@ -83,10 +95,10 @@ void Mouse::Move(float dt)
     float r = rotation * DEG2RAD;
     position.x -= cosf(r) * speed * dt;
     position.y -= sinf(r) * speed * dt;
-    rect.x = position.x;
-    rect.y = position.y;
-    Circle c = Circle({position.x, position.y},57);
-    collider.SetCircle(c);
+
+    circle.center = position;
+    collider.SetCircle(circle);
+
     CollisionCheck(old);
 }
 
@@ -100,7 +112,6 @@ void Mouse::CollisionCheck(Vector2 oldpos)
             continue;
         Asset* parent = othercollider->GetParent();
         if (parent->GetTag()==Tag::Player && collider.IsColliding(*othercollider)) {
-            player->Damage(damage);
             moving = false;
         }
         else if (parent->GetTag()==Tag::Solid && collider.IsColliding(*othercollider))
@@ -109,9 +120,9 @@ void Mouse::CollisionCheck(Vector2 oldpos)
             float back = speed * dt + 2.0f;
             position.x += cosf(r) * back;
             position.y += sinf(r) * back;
-            rect.x = position.x;
-            rect.y = position.y;
 
+            circle.center = position;
+            collider.SetCircle(circle);
             moving = false;
         }
     }
@@ -127,8 +138,8 @@ void Mouse::Update()
         if (!rotating)
         {
             int k = Run::GenerateinRange(1,5,tag,id);
-            if (k > 1) newAngle =  RandomAngle();
-            else newAngle = AngleToPlayer();
+            if (k == 1||boss) newAngle =  AngleToPlayer();
+            else newAngle = RandomAngle();
             float d = newAngle - rotation;
             deltaangle = (d > 0 ? 1 : -1) * speed * dt;
             if (deltaangle!=0)rotating = true;

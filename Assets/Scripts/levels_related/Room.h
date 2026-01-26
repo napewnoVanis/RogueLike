@@ -34,9 +34,12 @@ class Room
     static const int CELL = 114;
     Vector2 gridOrigin = {220, 135};
     unique_ptr<Asset> grid[GRID_W][GRID_H];
-
+    int nextEnemyId;
+    bool activeroom;
+    int enemiescount=0;
+    bool discovered=false;
 public:
-    Room(room_type type, int depth, int x, int y, int id): type(type), depth(depth), cords{x,y}, id(id){}
+    Room(room_type type, int depth, int x, int y, int id): type(type), depth(depth), cords{x,y}, id(id){activeroom = false;}
     int getId(){return id;}
     room_type getType(){return type;}
     void setType(room_type type){this->type = type;}
@@ -58,6 +61,18 @@ public:
     void SetDoors(vector<unique_ptr<Room>>& allRooms);
     vector<unique_ptr<Door>>& GetDoors() { return doors; }
     void FillRoom(Tag tag, int lvl);
+    void PlaceBoss(Tag tag, int lvl);
+    int GetGridW(){return GRID_W;}
+    int GetGridH(){return GRID_H;}
+    Vector2 GetCellPosition(int i, int j);
+    Vector2 GetCellCenter(int i, int j);
+    bool IsCellFree(int i, int j);
+    void Update();
+    void Freeze(){activeroom = false;}
+    void Activate(){activeroom = true; discovered=true;}
+    bool IsActive(){return activeroom;}
+    int GetEnemiesCount(){return enemiescount;}
+    bool IsDiscovered(){return discovered;}
 };
 
 

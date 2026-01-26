@@ -19,7 +19,11 @@ add_executable(Roguelike main.cpp ${SCRIPT_FILES}
         Assets/Scripts/Weapon.cpp
         Assets/Scripts/Weapon.h
         Assets/Scripts/Enemies/Spider.cpp
-        Assets/Scripts/Enemies/Spider.h)
+        Assets/Scripts/Enemies/Spider.h
+        Assets/Scripts/levels_related/LevelMap.cpp
+        Assets/Scripts/levels_related/LevelMap.h
+        Assets/Scripts/Items/Item.cpp
+        Assets/Scripts/Items/Item.h)
 if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(Roguelike PRIVATE
             -O0 -g3 -fno-omit-frame-pointer

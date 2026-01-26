@@ -6,6 +6,8 @@
 #include "Door.h"
 #include "Enemy.h"
 #include "Block.h"
+#include "Enemies/Mouse.h"
+#include "Enemies/Spider.h"
 
 void Room::Draw(Texture2D roomTex)
 {
@@ -54,8 +56,9 @@ void Room::SetDoors(vector<unique_ptr<Room>>& allRooms)
 }
 void Room::FillRoom(Tag tag, int lvl)
 {
-    int EnemyAmount    = 0;
-    int ObstacleAmount = Run::GenerateinRange(0, 7, tag, lvl);
+    int EnemyAmount    = Run::GenerateinRange(2+lvl, 5+lvl, tag, lvl);;
+    enemiescount = EnemyAmount;
+    int ObstacleAmount = Run::GenerateinRange(1, 5, tag, lvl);
 
     int minI = 2;
     int maxI = GRID_W - 2;
@@ -67,7 +70,7 @@ void Room::FillRoom(Tag tag, int lvl)
         for (int j = minJ; j < maxJ; ++j)
             if (!grid[i][j])
                 ++amountofcells;
-
+    nextEnemyId=0;
     for (int k = 0; k < EnemyAmount + ObstacleAmount; ++k)
     {
         if (amountofcells <= 0) break;
@@ -88,7 +91,16 @@ void Room::FillRoom(Tag tag, int lvl)
                     float y = (getY()-10)*1080 + j * CELL + gridOrigin.y;
 
                     if (k < EnemyAmount)
-                        grid[i][j] = make_unique<Enemy>("Assets/Sprites/Player", 500, 2.23f, 10, Vector2{ x, y });
+                    {
+                        int res = Run::GenerateinRange(0,100,tag,id);
+                        switch (lvl)
+                        {
+                            case 0:
+                            if (res<=50) grid[i][j] = make_unique<Mouse>(x,y,nextEnemyId++);
+                            else grid[i][j] = make_unique<Spider>(x,y,nextEnemyId++, *this);
+                            break;
+                        }
+                    }
                     else
                     {
                         int tp = Run::GenerateinRange(1, 3, tag, lvl);
@@ -103,5 +115,62 @@ void Room::FillRoom(Tag tag, int lvl)
             }
         }
     }
+}
+
+void Room::PlaceBoss(Tag tag, int lvl)
+{
+    enemiescount=1;
+    float x = (getX()-10)*1920 + GRID_W/2 * CELL + gridOrigin.x;
+    float y = (getY()-10)*1080 + GRID_H/2 * CELL + gridOrigin.y;
+    grid[GRID_W/2][GRID_H/2] = make_unique<Mouse>(x,y,nextEnemyId++,true);
+}
+
+Vector2 Room::GetCellPosition(int i, int j)
+{
+    float x = (getX()-10)*1920 + i * CELL + gridOrigin.x;
+    float y = (getY()-10)*1080 + j * CELL + gridOrigin.y;
+    return {x,y};
+}
+
+Vector2 Room::GetCellCenter(int i, int j)
+{
+    Vector2 p = GetCellPosition(i,j);
+    p.x += CELL/2.0f;
+    p.y += CELL/2.0f;
+    return p;
+}
+
+bool Room::IsCellFree(int i, int j)
+{
+    if (i < 0 || i >= GRID_W) return false;
+    if (j < 0 || j >= GRID_H) return false;
+    if (!grid[i][j]) return true;
+    if (grid[i][j]->GetTag()==Tag::Solid) return false;
+    return true;
+}
+
+void Room::Update()
+{
+    if (!activeroom) return;
+    for (int i = 0; i < GRID_W; i++)
+    {
+        for (int j = 0; j < GRID_H; j++)
+        {
+            if (!grid[i][j]) continue;
+            if (grid[i][j]->GetTag()==Tag::Enemy)
+            {
+                Entity* e = dynamic_cast<Entity*>(grid[i][j].get());
+                if (e && e->IsDead())
+                {
+                    grid[i][j].reset();
+                    enemiescount--;
+                    continue;
+                }
+                else grid[i][j]->Update();
+            }
+        }
+    }
+    for (auto& door : doors)
+        door->Update();
 }
 

@@ -10,6 +10,8 @@
 #include "Asset.h"
 #include <memory>
 
+#include "LevelMap.h"
+
 class Floor
 {
     private:
@@ -20,10 +22,13 @@ class Floor
     Texture2D roomTex;
     void AutoConnect();
     void PlaceSpecial();
+    LevelMap map;
     public:
     Floor(int roomscount, int level);
     void Draw();
+    void UpdateRooms();
     ~Floor();
+    vector<unique_ptr<Room>>& GetRooms(){return rooms;}
 };
 
 

@@ -23,8 +23,8 @@ int main()
 
     Player player("Assets/Sprites/Player", 500, 2.5, 10, { 800, 750 });
     //Enemy enemy("Assets/Sprites/Player", 500, 3, 10, { 700, 700 });
-    Mouse mouse(700, 750, 1);
-    Floor one(15, 1);
+    //Mouse mouse(700, 750, 1);
+    Floor zero(7, 0);
     bool fullscreen = false;
     int winW = GetScreenWidth();
     int winH = GetScreenHeight();
@@ -51,27 +51,17 @@ int main()
         }
 
         player.Update();
-        mouse.Update();
-        //enemy.Update();
+        zero.UpdateRooms();
         BeginTextureMode(target);
         ClearBackground(RAYWHITE);
 
-        //BeginMode2D(camera.getCamera());
         BeginMode2D(player.GetCamera());
-        //DrawTexture(tex, 0, 0, WHITE);
-        //DrawRectangle(160, 75, 60, 918, (Color){ 0, 0, 0, 150 });
-        //DrawRectangle(220, 75, 1482, 60, (Color){ 0, 0, 0, 150 });
-        //DrawRectangle(1702, 75, 60, 918, (Color){ 0, 0, 0, 150 });
-        //DrawRectangle(220, 933, 1482, 60, (Color){ 0, 0, 0, 150 });
-        //scale 2.23
         player.Draw();
-        //enemy.Draw();
-        mouse.Draw();
-        one.Draw();
+        zero.Draw();
         EndMode2D();
 
-        std::string s = std::to_string(player.GetHP()) + "," + std::to_string(mouse.GetHP());
-        DrawText(s.c_str(), 20, 20, 30, GRAY);
+        //std::string s = std::to_string(player.GetHP()) + "," + std::to_string(mouse.GetHP());
+        //DrawText(s.c_str(), 20, 20, 30, GRAY);
         EndTextureMode();
         int sw = GetRenderWidth();
         int sh = GetRenderHeight();

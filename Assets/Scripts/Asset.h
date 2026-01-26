@@ -18,7 +18,8 @@ enum class Tag {
     Door,
     Floor,
     Solid,
-    Weapon
+    Weapon,
+    Item
 };
 class Asset {
 public:

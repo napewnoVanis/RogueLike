@@ -19,9 +19,10 @@ class Mouse : public Entity
     bool moving;
     bool rotating;
     float newAngle;
-    float damage;
+    Circle circle;
+    bool boss = false;
     public:
-    Mouse(float x, float y, int id);
+    Mouse(float x, float y, int id, bool boss=false);
     ~Mouse();
     void Draw() override;
     void SetRotation(float angle);

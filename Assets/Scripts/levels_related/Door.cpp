@@ -45,11 +45,21 @@ void Door::Draw()
 
 void Door::Use(Vector2* position, MainCamera* camera)
 {
-    int dx = otherRoom->getX()- thisRoom->getX();
+    if (opened)
+    {
+        int dx = otherRoom->getX()- thisRoom->getX();
     int dy = otherRoom->getY() - thisRoom->getY();
     if (dx == 1 && dy == 0) position->x += 600;
     else if (dx == -1 && dy == 0) position->x -= 650;
     else if (dx == 0 && dy == 1) position->y += 500;
     else if (dx == 0 && dy == -1) position->y -= 500;
     camera->Move(dx, dy);
+    opened=false;
+    otherRoom->Activate();
+}
+}
+
+void Door::Update()
+{
+    opened = thisRoom->IsActive() && thisRoom->GetEnemiesCount()==0;
 }

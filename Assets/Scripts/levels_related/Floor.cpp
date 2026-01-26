@@ -9,11 +9,13 @@
 
 #include <iostream>
 
+#include "Player.h"
+
 bool InBounds(int x, int y)
 {
     return x >= 0 && x < 20 && y >= 0 && y < 20;
 }
-Floor::Floor(int roomscount, int level)
+Floor::Floor(int roomscount, int level) : map(rooms)
 {
     lvl=level;
     if (lvl == 0) roomTex = LoadTexture("Assets/Sprites/Rooms/basement.png");
@@ -84,9 +86,19 @@ Floor::Floor(int roomscount, int level)
     for (auto& r : rooms)
     {
         r->SetDoors(rooms);
-        r->FillRoom(tag, level);
+        if (r->getType()==room_type::common) r->FillRoom(tag, level);
+        else if (r->getType()==room_type::boss) r->PlaceBoss(tag, level);
     }
-
+    auto& colliders = Collider::GetAllColliders();
+    for (auto& othercollider : colliders)
+    {
+        if (othercollider->GetParent()->GetTag()==Tag::Player)
+        {
+            auto player = dynamic_cast<Player*>(othercollider->GetParent());
+            map.SetCamera(&player->GetCamera());
+            break;
+        }
+    }
 }
 void Floor::PlaceSpecial()
 {
@@ -177,9 +189,19 @@ void Floor::Draw()
     {
         room->Draw(roomTex);
     }
+    map.Draw();
 }
 
 Floor::~Floor()
 {
     UnloadTexture(roomTex);
+}
+
+void Floor::UpdateRooms()
+{
+    for (auto& room: rooms)
+    {
+        room->Update();
+    }
+    map.Update();
 }

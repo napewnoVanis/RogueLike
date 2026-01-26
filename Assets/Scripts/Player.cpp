@@ -105,11 +105,16 @@ void Player::CollisionCheck(Vector2 &oldpos, bool &moving){
             Door* door = static_cast<Door*>(parent);
             door->Use(&position, &camera);
         }
+        if (parent->GetTag()==Tag::Enemy && collider.IsColliding(*othercollider))
+        {
+            Damage(dynamic_cast<Entity*>(othercollider->GetParent())->GetDamage());
+        }
     }
 }
 
 void Player::Damage(float damage)
 {
+    if (invincible) return;
     hp -= damage;
     invincible=true;
     invincibleTimer = 2.0f;

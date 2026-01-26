@@ -30,6 +30,8 @@ class Door : public Asset
     Room* GetOtherRoom() const { return otherRoom; }
     void Draw() override;
     void Use(Vector2* position, MainCamera* camera);
+    void Activate(){opened=true;}
+    void Update() override;
 };
 
 
