@@ -59,8 +59,8 @@ Spider::Spider(float x, float y, int id, Room& room) : room(room)
     collider.Register();
 
     tag = Tag::Enemy;
-    hp = 1;
-    damage = 1;
+    hp = 10;
+    damage = 2;
     player=nullptr;
 
     moving=false;
@@ -83,6 +83,7 @@ Spider::Spider(float x, float y, int id, Room& room) : room(room)
         if (othercollider->GetParent()->GetTag()==Tag::Player)
         {
             player = dynamic_cast<Player*>(othercollider->GetParent());
+            break;
         }
     }
 }
@@ -99,7 +100,7 @@ void Spider::Draw()
     Vector2 origin = { circle.radius, circle.radius };
 
     DrawTexturePro(*texture[currentTex], src, dest, origin, rotation, WHITE);
-    collider.DebugDraw();
+    //collider.DebugDraw();
 }
 
 void Spider::JumpRandom()
@@ -191,20 +192,6 @@ void Spider::Update()
         collider.SetCircle(circle);
 
 
-        if (player)
-        {
-            auto& colliders = Collider::GetAllColliders();
-            for (auto& other : colliders)
-            {
-                if (!other) continue;
-                Asset* parent = other->GetParent();
-                if (!parent) continue;
-                if (parent->GetTag()==Tag::Player && collider.IsColliding(*other))
-                {
-                    player->Damage(damage);
-                }
-            }
-        }
 
         waitTimer -= dt;
         if (waitTimer <= 0)

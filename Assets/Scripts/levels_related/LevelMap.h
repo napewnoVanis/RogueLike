@@ -9,14 +9,16 @@
 class LevelMap: public Asset
 {
 private:
-    std::vector<std::unique_ptr<Room>>& rooms;
+    vector<unique_ptr<Room>>* rooms=nullptr;
     Camera2D* camera;
     float cellSize;
 
     void TryFindCamera();
 
 public:
-    LevelMap(std::vector<std::unique_ptr<Room>>& rooms, Camera2D* camera=nullptr);
+    LevelMap();
+    LevelMap(vector<unique_ptr<Room>>& rooms, Camera2D* camera=nullptr);
+    void Init(vector<unique_ptr<Room>>& rooms, Camera2D* camera=nullptr);
     void SetCamera(Camera2D* cam){camera = cam;}
     void Update() override;
     void Draw() override;

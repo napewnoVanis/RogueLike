@@ -12,21 +12,19 @@
 
 #include "LevelMap.h"
 
-class Floor
+class Floor : public Asset
 {
     private:
     int lvl;
     room_type grid[20][20];
     vector<unique_ptr<Room>> rooms;
-    Tag tag = Tag::Floor;
     Texture2D roomTex;
     void AutoConnect();
     void PlaceSpecial();
-    LevelMap map;
     public:
     Floor(int roomscount, int level);
-    void Draw();
-    void UpdateRooms();
+    void Draw() override;
+    void Update() override;
     ~Floor();
     vector<unique_ptr<Room>>& GetRooms(){return rooms;}
 };

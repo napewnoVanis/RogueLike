@@ -13,6 +13,7 @@ class Entity : public Asset
 {
     protected:
     Collider collider;
+    float maxHP;
     float hp;
     float speed;
     float size;
@@ -22,6 +23,12 @@ class Entity : public Asset
     virtual void Damage(float damage){};
     float GetDamage() { return damage; }
     bool IsDead() { return hp <= 0.0f; }
+    void AddHealth(float health)
+    {
+        hp+=health;
+        if (hp>maxHP) hp=maxHP;
+    }
+    float GetMaxHP() { return maxHP; }
 };
 
 

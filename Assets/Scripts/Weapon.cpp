@@ -1,12 +1,10 @@
-//
-// Created by vanya on 1/24/26.
-//
-
 #include "Weapon.h"
 #include "Collider.h"
 #include "Block.h"
+#include "Player.h"
 
 #include <cmath>
+#include <unordered_map>
 
 #include "Run.h"
 
@@ -21,6 +19,13 @@ static Vector2 Normalize(Vector2 v)
 {
     float l = Length(v);
     if (l <= 0.0001f) return {1.0f, 0.0f};
+    return { v.x/l, v.y/l };
+}
+
+static Vector2 NormalizeOr(Vector2 v, Vector2 fallback)
+{
+    float l = Length(v);
+    if (l <= 0.0001f) return fallback;
     return { v.x/l, v.y/l };
 }
 
@@ -55,6 +60,45 @@ static Vector2 GetOwnerCenter(Entity &owner)
     return owner.GetPosition();
 }
 
+static Vector2 GetMouseVirtual()
+{
+    Vector2 m = GetMousePosition();
+
+    int sw = GetRenderWidth();
+    int sh = GetRenderHeight();
+
+    float s1 = (float)sw / 1920.0f;
+    float s2 = (float)sh / 1080.0f;
+    float scale = s1;
+    if (s2 < scale) scale = s2;
+    if (scale < 0.0001f) scale = 1.0f;
+
+    float rw = 1920.0f * scale;
+    float rh = 1080.0f * scale;
+
+    float offx = ((float)sw - rw) * 0.5f;
+    float offy = ((float)sh - rh) * 0.5f;
+
+    m.x = (m.x - offx) / scale;
+    m.y = (m.y - offy) / scale;
+
+    return m;
+}
+
+static Vector2 MouseDir(Entity &owner, Vector2 from, Vector2 fallback)
+{
+    if (owner.GetTag()!=Tag::Player) return fallback;
+
+    Player* p = dynamic_cast<Player*>(&owner);
+    if (!p) return fallback;
+
+    Camera2D &cam = p->GetCamera();
+    Vector2 m = GetMouseVirtual();
+    Vector2 w = GetScreenToWorld2D(m, cam);
+
+    return NormalizeOr({ w.x - from.x, w.y - from.y }, fallback);
+}
+
 static bool IsWall(Asset* parent)
 {
     if (!parent) return false;
@@ -66,19 +110,20 @@ static bool IsWall(Asset* parent)
     return true;
 }
 
-static bool CanDamage(Tag a, Tag b)
+static bool CanDamage(Tag ownerTag, Tag targetTag)
 {
-    if (a==Tag::Player && b==Tag::Enemy) return true;
-    if (a==Tag::Enemy && b==Tag::Player) return true;
+    if (targetTag==Tag::Enemy && ownerTag!=Tag::Enemy) return true; // player/item/etc -> enemy
+    if (targetTag==Tag::Player && ownerTag==Tag::Enemy) return true; // enemy -> player
     return false;
 }
 
+
 static Tag GetTargetTag(Tag ownerTag)
 {
-    if (ownerTag==Tag::Player) return Tag::Enemy;
     if (ownerTag==Tag::Enemy) return Tag::Player;
-    return Tag::None;
+    return Tag::Enemy;
 }
+
 
 static bool PointInCollider(Vector2 p, Collider* c)
 {
@@ -154,6 +199,11 @@ static bool BulletCollide(Vector2 pos, float radius, Entity* owner, bool ghost, 
         Asset* parent = other->GetParent();
         if (!parent) continue;
         if (owner && parent==owner) continue;
+        if (owner)
+        {
+            if (owner->GetTag()!=Tag::Enemy && parent->GetTag()==Tag::Player) continue;
+            if (owner->GetTag()==Tag::Enemy && parent->GetTag()==Tag::Enemy) continue;
+        }
 
         if (ghost)
         {
@@ -175,6 +225,7 @@ static bool BulletCollide(Vector2 pos, float radius, Entity* owner, bool ghost, 
     }
     return false;
 }
+
 static bool CircleHitsSolid(Vector2 pos, float radius, Entity* owner, bool ghost)
 {
     auto &colliders = Collider::GetAllColliders();
@@ -224,13 +275,155 @@ static Asset* HitOpponent(Vector2 pos, float radius, Entity* owner)
     return nullptr;
 }
 
-static void DamageAsset(Asset* a, float dmg)
+static float ApplyCrit(Entity* owner, float dmg)
 {
-    if (!a) return;
-    Entity* e = dynamic_cast<Entity*>(a);
-    if (!e) return;
-    e->Damage(dmg);
+    if (!owner) return dmg;
+    if (owner->GetTag()!=Tag::Player) return dmg;
+
+    Player* p = dynamic_cast<Player*>(owner);
+    if (!p) return dmg;
+
+    int chance = (int)p->GetCritChance();
+    if (chance <= 0) return dmg;
+    if (chance > 100) chance = 100;
+
+    static int idx = 0;
+    if (!Run::GenerateDecision(chance, Tag::Weapon, idx++)) return dmg;
+
+    float mult = p->GetCritDamage();
+    if (mult <= 0.01f) mult = 1.0f;
+    return dmg * mult;
 }
+
+static float DealDamage(Asset* a, float dmg, Entity* owner, bool vampire)
+{
+    if (!a) return 0.0f;
+    Entity* e = dynamic_cast<Entity*>(a);
+    if (!e) return 0.0f;
+
+    float dealt = ApplyCrit(owner, dmg);
+    e->Damage(dealt);
+
+    if (vampire && owner)
+        owner->AddHealth(1.0f);
+
+    return dealt;
+}
+
+static float DealDamageNoCrit(Asset* a, float dmg, Entity* owner, bool vampire)
+{
+    if (!a) return 0.0f;
+    Entity* e = dynamic_cast<Entity*>(a);
+    if (!e) return 0.0f;
+
+    e->Damage(dmg);
+
+    if (vampire && owner)
+        owner->AddHealth(1.0f);
+
+    return dmg;
+}
+
+// ---------- Explosions ----------
+
+struct Explosion
+{
+    Vector2 pos;
+    float radius;
+    float maxRadius;
+    float timer;
+    float maxTimer;
+};
+
+static vector<Explosion> explosions;
+
+static void ExplosionDamage(Vector2 pos, float radius, float dmg, Entity* owner, Asset* ignore, bool vampire)
+{
+    if (!owner) return;
+
+    Tag targetTag = GetTargetTag(owner->GetTag());
+    if (targetTag==Tag::None) return;
+
+    auto &colliders = Collider::GetAllColliders();
+    Collider temp(Circle{pos, radius}, nullptr);
+
+    for (auto &c : colliders)
+    {
+        if (!c) continue;
+        Asset* parent = c->GetParent();
+        if (!parent) continue;
+        if (parent==owner) continue;
+        if (parent==ignore) continue;
+        if (parent->GetTag()!=targetTag) continue;
+
+        if (temp.IsColliding(*c))
+        {
+            DealDamageNoCrit(parent, dmg, owner, vampire);
+        }
+    }
+}
+
+static void SpawnExplosion(Vector2 pos, float dmg, float maxR, Entity* owner, Asset* ignore, bool vampire)
+{
+    ExplosionDamage(pos, maxR, dmg, owner, ignore, vampire);
+
+    Explosion e;
+    e.pos = pos;
+    e.radius = 2.0f;
+    e.maxRadius = maxR;
+    e.timer = 0.40f;
+    e.maxTimer = e.timer;
+    explosions.push_back(e);
+}
+
+static void UpdateExplosionsOnce(float dt)
+{
+    static double last = -1.0;
+    double now = GetTime();
+    if (now - last < 0.00001) return;
+    last = now;
+
+    for (int i = (int)explosions.size()-1; i >= 0; i--)
+    {
+        explosions[i].timer -= dt;
+        if (explosions[i].timer <= 0)
+        {
+            explosions.erase(explosions.begin()+i);
+            continue;
+        }
+
+        float f = 1.0f - (explosions[i].timer / explosions[i].maxTimer);
+        if (f < 0) f = 0;
+        if (f > 1) f = 1;
+        explosions[i].radius = explosions[i].maxRadius * f;
+    }
+}
+
+static void DrawExplosionsOnce()
+{
+    static double last = -1.0;
+    double now = GetTime();
+    if (now - last < 0.00001) return;
+    last = now;
+
+    for (auto &e : explosions)
+    {
+        float a = e.timer / e.maxTimer;
+        if (a < 0) a = 0;
+        if (a > 1) a = 1;
+
+        unsigned char a1 = (unsigned char)(150 * a);
+        unsigned char a2 = (unsigned char)(200 * a);
+
+        Color fill = {255, 165, 0, a1};
+        Color line = {255, 165, 0, a2};
+
+        DrawCircleV(e.pos, e.radius, fill);
+        DrawCircleLines((int)e.pos.x, (int)e.pos.y, (int)e.radius, line);
+    }
+}
+
+// ---------- Target search / laser ----------
 
 static bool FindNearestTarget(Vector2 from, Tag tag, float radius, Vector2 &outpos)
 {
@@ -261,20 +454,21 @@ static bool FindNearestTarget(Vector2 from, Tag tag, float radius, Vector2 &outp
 
 static bool RaycastLaser(Vector2 start, Vector2 dir, float maxDist, Entity* owner, bool ghost,
                          Vector2 &outPos, Collider* &outCol, Asset* &outParent,
-                         float dmg, std::vector<Asset*> &hitlist)
+                         float dmg, std::vector<Asset*> &hitlist,
+                         bool explosive, bool vampire, float exRadius)
 {
     float step = 4.0f;
     Tag targetTag = Tag::None;
     bool doDamage = false;
 
-    if (owner && (owner->GetTag()==Tag::Player || owner->GetTag()==Tag::Enemy))
+    if (owner)
     {
         targetTag = GetTargetTag(owner->GetTag());
-        doDamage = true;
+        doDamage = (targetTag!=Tag::None);
     }
 
+
     auto &colliders = Collider::GetAllColliders();
-    Collider temp(Circle{start, 2.0f}, nullptr);
 
     for (float d = 0.0f; d <= maxDist; d += step)
     {
@@ -299,8 +493,11 @@ static bool RaycastLaser(Vector2 start, Vector2 dir, float maxDist, Entity* owne
 
                     if (!already)
                     {
-                        DamageAsset(parent, dmg);
+                        float dealt = DealDamage(parent, dmg, owner, vampire);
                         hitlist.push_back(parent);
+
+                        if (explosive && dealt > 0.0f)
+                            SpawnExplosion(p, dealt*0.5f, exRadius, owner, parent, vampire);
                     }
                 }
             }
@@ -328,8 +525,7 @@ Weapon::Weapon(MODE mode, Entity &owner) : owner(owner)
 {
     this->mode = mode;
     damage = 1.0f;
-    attackSpeed = 1.0f;
-    damagemult = 1.0f;
+    attackSpeed = 1.5f;
     size = 1.5f;
     ghost = false;
     ricochet = false;
@@ -348,6 +544,7 @@ HandPistol::HandPistol(Entity &owner) : Weapon(MODE::HandPistol, owner)
 void HandPistol::Update()
 {
     float dt = GetFrameTime();
+    UpdateExplosionsOnce(dt);
 
     position = GetOwnerCenter(owner);
 
@@ -383,7 +580,11 @@ void HandPistol::Update()
             if (hit && hit!=b.lastEntity)
             {
                 if (CanDamage(owner.GetTag(), hit->GetTag()))
-                    DamageAsset(hit, damage*damagemult);
+                {
+                    float dealt = DealDamage(hit, damage, &owner, vampire);
+                    if (explosive && dealt > 0.0f)
+                        SpawnExplosion(b.position, dealt*0.5f, 120.0f*size, &owner, hit, vampire);
+                }
                 b.lastEntity = hit;
             }
         }
@@ -399,7 +600,11 @@ void HandPistol::Update()
             if (!ghost && enemyHit)
             {
                 if (CanDamage(owner.GetTag(), parent->GetTag()))
-                    DamageAsset(parent, damage*damagemult);
+                {
+                    float dealt = DealDamage(parent, damage, &owner, vampire);
+                    if (explosive && dealt > 0.0f)
+                        SpawnExplosion(b.position, dealt*0.5f, 120.0f*size, &owner, parent, vampire);
+                }
                 b.active = false;
             }
             else
@@ -433,8 +638,8 @@ void HandPistol::Update()
 
     if (owner.GetTag()==Tag::Player)
     {
-        fire = IsKeyDown(KEY_SPACE);
-        dir = lastMoveDir;
+        fire = IsKeyDown(KEY_SPACE) || IsMouseButtonDown(MOUSE_LEFT_BUTTON);
+        dir = MouseDir(owner, position, lastMoveDir);
     }
     else
     {
@@ -456,6 +661,8 @@ void HandPistol::Draw()
 {
     for (auto &b : bullets)
         DrawCircleV(b.position, b.radius, DARKGRAY);
+
+    DrawExplosionsOnce();
 }
 
 void HandPistol::Shoot(Vector2 &start, Vector2 &dir, bool fire)
@@ -486,6 +693,7 @@ Laser::Laser(Entity &owner) : Weapon(MODE::Laser, owner)
 void Laser::Update()
 {
     float dt = GetFrameTime();
+    UpdateExplosionsOnce(dt);
 
     position = GetOwnerCenter(owner);
 
@@ -509,8 +717,8 @@ void Laser::Update()
 
     if (owner.GetTag()==Tag::Player)
     {
-        fire = IsKeyDown(KEY_SPACE);
-        dir = lastMoveDir;
+        fire = IsKeyDown(KEY_SPACE) || IsMouseButtonDown(MOUSE_LEFT_BUTTON);
+        dir = MouseDir(owner, position, lastMoveDir);
     }
     else
     {
@@ -533,8 +741,10 @@ void Laser::Draw()
     if (lazerTimer > 0)
     {
         for (int i = 0; i < (int)points.size()-1; i++)
-            DrawLineEx(points[i], points[i+1], 6.0f*size, RED);
+            DrawLineEx(points[i], points[i+1], 6.0f*size, GREEN);
     }
+
+    DrawExplosionsOnce();
 }
 
 void Laser::Shoot(Vector2 &start, Vector2 &dir, bool fire)
@@ -560,7 +770,7 @@ void Laser::Shoot(Vector2 &start, Vector2 &dir, bool fire)
 
             Vector2 oldStart = curStart;
             bool hit = RaycastLaser(curStart, curDir, remain, &owner, ghost, hitPos, hitCol, hitParent,
-                                    damage*damagemult, hitlist);
+                                    damage, hitlist, explosive, vampire, 120.0f*size);
 
             points.push_back(hitPos);
 
@@ -602,12 +812,13 @@ void Laser::Shoot(Vector2 &start, Vector2 &dir, bool fire)
 
 FireExtinguisher::FireExtinguisher(Entity &owner) : Weapon(MODE::FireExtinguisher, owner)
 {
-    damage = 0.5f;
+    damage = 2.0f;
 }
 
 void FireExtinguisher::Update()
 {
     float dt = GetFrameTime();
+    UpdateExplosionsOnce(dt);
 
     position = GetOwnerCenter(owner);
 
@@ -628,8 +839,8 @@ void FireExtinguisher::Update()
 
     if (owner.GetTag()==Tag::Player)
     {
-        fire = IsKeyDown(KEY_SPACE);
-        dir = lastMoveDir;
+        fire = IsKeyDown(KEY_SPACE) || IsMouseButtonDown(MOUSE_LEFT_BUTTON);
+        dir = MouseDir(owner, position, lastMoveDir);
     }
     else
     {
@@ -678,7 +889,11 @@ void FireExtinguisher::Update()
                 if (hit)
                 {
                     if (CanDamage(owner.GetTag(), parent->GetTag()))
-                        DamageAsset(parent, damage*damagemult*dt*attackSpeed);
+                    {
+                        float dealt = DealDamage(parent, damage*dt*attackSpeed, &owner, vampire);
+                        if (explosive && dealt > 0.0f)
+                            SpawnExplosion(GetColliderCenter(c), dealt*0.5f, 120.0f*size, &owner, parent, vampire);
+                    }
                 }
             }
         }
@@ -692,6 +907,8 @@ void FireExtinguisher::Draw()
         for (auto &p : dots)
             DrawCircleV(p, 3.0f*size, SKYBLUE);
     }
+
+    DrawExplosionsOnce();
 }
 
 void FireExtinguisher::Shoot(Vector2 &start, Vector2 &dir, bool fire)
@@ -738,5 +955,54 @@ void FireExtinguisher::Shoot(Vector2 &start, Vector2 &dir, bool fire)
     {
         spraying = false;
         dots.clear();
+    }
+}
+
+// weapon
+void Weapon::ChangeAttackSpeed(float value, Oper op)
+{
+    switch (op)
+    {
+        case Oper::Add:
+        attackSpeed+=value;
+        break;
+        case Oper::Mul:
+        attackSpeed*=value;
+        break;
+    case Oper::Set:
+        attackSpeed=value;
+        break;
+    }
+}
+
+void Weapon::ChangeDamage(float value, Oper op)
+{
+    switch (op)
+    {
+    case Oper::Add:
+        damage+=value;
+        break;
+    case Oper::Mul:
+        damage*=value;
+        break;
+    case Oper::Set:
+        damage=value;
+        break;
+    }
+}
+
+void Weapon::ChangeSize(float value, Oper op)
+{
+    switch (op)
+    {
+    case Oper::Add:
+        size+=value;
+        break;
+    case Oper::Mul:
+        size*=value;
+        break;
+    case Oper::Set:
+        size=value;
+        break;
     }
 }

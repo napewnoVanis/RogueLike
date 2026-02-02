@@ -14,13 +14,11 @@ class Spider : public Entity
     int id;
     Texture2D* texture[2] = {nullptr,nullptr};
     int currentTex;
-    Collider collider;
     Circle circle;
     float rotation = 0.0f;
     Player* player;
     bool moving;
     Room& room;
-    float damage;
 
     Vector2 startPos;
     Vector2 targetPos;

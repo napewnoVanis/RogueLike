@@ -40,7 +40,7 @@ void Door::Draw()
     float rotation = 0.0f;
     if (rotate) rotation = 90.0f;
     DrawTextureEx(textures[!opened], position, rotation, 0.2, WHITE);
-    DrawRectangleRec( rectangle , (Color){ 0, 0, 0, 150 });
+    //DrawRectangleRec( rectangle , (Color){ 0, 0, 0, 150 });
 }
 
 void Door::Use(Vector2* position, MainCamera* camera)

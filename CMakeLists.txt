@@ -6,24 +6,26 @@ set(BUILD_SHARED_LIBS OFF)
 set(CMAKE_FIND_LIBRARY_SUFFIXES ".a")
 find_package(raylib CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
-file(GLOB SCRIPT_FILES "Assets/Scripts/*.cpp" "Assets/Scripts/levels_related/*.cpp")
+find_package(nlohmann_json CONFIG REQUIRED)
+file(GLOB SCRIPT_FILES
+        "${CMAKE_SOURCE_DIR}/Assets/Scripts/*.cpp"
+        "${CMAKE_SOURCE_DIR}/Assets/Scripts/levels_related/*.cpp"
+        "${CMAKE_SOURCE_DIR}/Assets/Scripts/Enemies/*.cpp"
+        "${CMAKE_SOURCE_DIR}/Assets/Scripts/Items/*.cpp"
+)
 add_executable(Roguelike main.cpp ${SCRIPT_FILES}
-        Assets/Scripts/Run.cpp
-        Assets/Scripts/Run.h
-        Assets/Scripts/MainCamera.cpp
-        Assets/Scripts/MainCamera.h
-        Assets/Scripts/levels_related/Door.cpp
-        Assets/Scripts/levels_related/Door.h
-        Assets/Scripts/Enemies/Mouse.cpp
-        Assets/Scripts/Enemies/Mouse.h
-        Assets/Scripts/Weapon.cpp
-        Assets/Scripts/Weapon.h
-        Assets/Scripts/Enemies/Spider.cpp
-        Assets/Scripts/Enemies/Spider.h
-        Assets/Scripts/levels_related/LevelMap.cpp
-        Assets/Scripts/levels_related/LevelMap.h
-        Assets/Scripts/Items/Item.cpp
-        Assets/Scripts/Items/Item.h)
+        Assets/Scripts/Items/OneUseItem.cpp
+        Assets/Scripts/Items/OneUseItem.h
+        Assets/Scripts/Items/GadgetItem.cpp
+        Assets/Scripts/Items/GadgetItem.h
+        Assets/Scripts/Items/WeaponItem.cpp
+        Assets/Scripts/Items/WeaponItem.h
+        Assets/Scripts/Enemies/Bully.cpp
+        Assets/Scripts/Enemies/Bully.h
+        Assets/Scripts/Enemies/Nerd.cpp
+        Assets/Scripts/Enemies/Nerd.h
+        Assets/Scripts/Enemies/Security.cpp
+        Assets/Scripts/Enemies/Security.h)
 if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(Roguelike PRIVATE
             -O0 -g3 -fno-omit-frame-pointer
@@ -37,9 +39,14 @@ endif()
 target_include_directories(Roguelike PRIVATE
         ${CMAKE_SOURCE_DIR}/Assets/Scripts
         ${CMAKE_SOURCE_DIR}/Assets/Scripts/levels_related
+        ${CMAKE_SOURCE_DIR}/Assets/Scripts/Enemies
+        ${CMAKE_SOURCE_DIR}/Assets/Scripts/Items
 )
-target_link_libraries(Roguelike PRIVATE raylib glfw)
-
+target_link_libraries(Roguelike PRIVATE
+        raylib
+        glfw
+        nlohmann_json::nlohmann_json
+)
 if (WIN32)
     target_link_libraries(Roguelike PRIVATE
             winmm

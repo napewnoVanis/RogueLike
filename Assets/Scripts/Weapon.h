@@ -8,6 +8,8 @@
 #include "Entity.h"
 #include <vector>
 
+#include "PassiveItems.h"
+
 enum class MODE
 {
     HandPistol,
@@ -21,35 +23,41 @@ class Weapon : public Asset
     MODE mode;
     float damage;
     float attackSpeed;
-    float damagemult;
     float size;
     Entity &owner;
-    bool ghost;
-    bool ricochet;
-
+    bool ghost=false;
+    bool ricochet=false;
+    bool explosive=false;
+    bool vampire=false;
     public:
     Weapon(MODE mode, Entity &owner);
 
     MODE GetMode() {return mode;}
     float GetDamage() {return damage;}
     float GetAttackSpeed() {return attackSpeed;}
-    float GetDamageMult() {return damagemult;}
     float GetSize() {return size;}
+    void SetDefault()
+    {
+        damage = 2.0f;
+        attackSpeed = 1.5f;
+        size = 1.5f;
+        ricochet = false;
+        explosive = false;
+        ghost = false;
+        vampire = false;
+    }
     Entity& GetOwner() {return owner;}
 
     bool IsGhost() {return ghost;}
     bool IsRicochet() {return ricochet;}
     void SetGhost(bool value) {ghost = value;}
     void SetRicochet(bool value) {ricochet = value;}
+    void SetExplosive(bool value) {explosive = value;}
+    void SetVampire(bool value) {vampire = value;}
 
-    void ChangeDamageMult(float value) {damagemult += value;}
-    void SetDamageMult(float value) {damagemult = value;}
-
-    void SetSize(float value) {size = value;}
-    void ChangeSize(float value) {size += value;}
-
-    void SetAttackSpeed(float value) {attackSpeed = value;}
-    void ChangeAttackSpeed(float value) {attackSpeed += value;}
+    void ChangeDamage(float value, Oper op);
+    void ChangeSize(float value, Oper op);
+    void ChangeAttackSpeed(float value, Oper op);
 
     virtual void Shoot(Vector2 &start, Vector2 &dir, bool fire) = 0;
 };

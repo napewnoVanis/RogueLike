@@ -15,8 +15,9 @@ bool InBounds(int x, int y)
 {
     return x >= 0 && x < 20 && y >= 0 && y < 20;
 }
-Floor::Floor(int roomscount, int level) : map(rooms)
+Floor::Floor(int roomscount, int level)
 {
+    tag = Tag::Floor;
     lvl=level;
     if (lvl == 0) roomTex = LoadTexture("Assets/Sprites/Rooms/basement.png");
     else if (lvl == 5) roomTex = LoadTexture("Assets/Sprites/Rooms/roof.png");
@@ -88,15 +89,15 @@ Floor::Floor(int roomscount, int level) : map(rooms)
         r->SetDoors(rooms);
         if (r->getType()==room_type::common) r->FillRoom(tag, level);
         else if (r->getType()==room_type::boss) r->PlaceBoss(tag, level);
+        else if (r->getType()==room_type::treasure) r->FillTreasures(tag, level);
+        else if (r->getType()==room_type::shop) r->FillShop(tag, level);
     }
     auto& colliders = Collider::GetAllColliders();
     for (auto& othercollider : colliders)
     {
         if (othercollider->GetParent()->GetTag()==Tag::Player)
         {
-            auto player = dynamic_cast<Player*>(othercollider->GetParent());
-            map.SetCamera(&player->GetCamera());
-            break;
+            dynamic_cast<Player*>(othercollider->GetParent())->InitMap(rooms);
         }
     }
 }
@@ -118,34 +119,89 @@ void Floor::PlaceSpecial()
     std::sort(leaves.begin(), leaves.end(), [&](int a, int b) {
         return rooms[a]->getDepth() > rooms[b]->getDepth();
     });
-    int size = leaves.size();
-    if (size < 3) return;
 
-    int bossId = leaves[0];
-    int mid = size / 2;
-    if (mid < 1) mid = 1;
+    int bossId = -1;
+    int treasureId = -1;
+    int shopId = -1;
 
-    int treasureid = Run::GenerateinRange(1, mid, tag, lvl);
-    int shopid = Run::GenerateinRange(mid, size - 1, tag, lvl);
+    int size = (int)leaves.size();
 
-    if (shopid == treasureid) {
-        if (shopid < size - 1) shopid++;
-        else shopid = mid;
-        if (shopid == treasureid) shopid = size - 1;
+    if (size >= 3)
+    {
+        bossId = leaves[0];
+
+        int mid = size / 2;
+        if (mid < 1) mid = 1;
+
+        int shopid = Run::GenerateinRange(1, mid, tag, lvl);
+        int treasureid = Run::GenerateinRange(mid, size - 1, tag, lvl);
+
+        if (shopid == treasureid)
+        {
+            if (shopid < size - 1) shopid++;
+            else shopid = mid;
+            if (shopid == treasureid) shopid = size - 1;
+        }
+
+        treasureId = leaves[treasureid];
+        shopId = leaves[shopid];
+    }
+    else
+    {
+        int best = -100000;
+        for (int i = 0; i < (int)rooms.size(); i++)
+        {
+            if (rooms[i]->getType()==room_type::start) continue;
+            if (rooms[i]->getDepth() > best)
+            {
+                best = rooms[i]->getDepth();
+                bossId = i;
+            }
+        }
+        if (bossId < 0) return;
+
+        std::vector<int> pool;
+        pool.reserve(rooms.size());
+        for (int i = 0; i < (int)rooms.size(); i++)
+        {
+            if (i == bossId) continue;
+            if (rooms[i]->getType()==room_type::start) continue;
+            pool.push_back(i);
+        }
+
+        if ((int)pool.size() >= 1)
+        {
+            int ti = Run::GenerateinRange(0, (int)pool.size()-1, tag, lvl);
+            treasureId = pool[ti];
+            pool.erase(pool.begin() + ti);
+        }
+
+        if ((int)pool.size() >= 1)
+        {
+            int si = Run::GenerateinRange(0, (int)pool.size()-1, tag, lvl);
+            shopId = pool[si];
+        }
     }
 
-    int shopId = leaves[treasureid];
-    int treasureId = leaves[shopid];
+    if (bossId >= 0)
+    {
+        rooms[bossId]->setType(room_type::boss);
+        grid[rooms[bossId]->getX()][rooms[bossId]->getY()] = room_type::boss;
+    }
 
+    if (treasureId >= 0)
+    {
+        rooms[treasureId]->setType(room_type::treasure);
+        grid[rooms[treasureId]->getX()][rooms[treasureId]->getY()] = room_type::treasure;
+    }
 
-    rooms[bossId]->setType(room_type::boss);
-    rooms[treasureId]->setType(room_type::treasure);
-    rooms[shopId]->setType(room_type::shop);
-
-    grid[rooms[bossId]->getX()][rooms[bossId]->getY()] = room_type::boss;
-    grid[rooms[treasureId]->getX()][rooms[treasureId]->getY()] = room_type::treasure;
-    grid[rooms[shopId]->getX()][rooms[shopId]->getY()] = room_type::shop;
+    if (shopId >= 0)
+    {
+        rooms[shopId]->setType(room_type::shop);
+        grid[rooms[shopId]->getX()][rooms[shopId]->getY()] = room_type::shop;
+    }
 }
+
 void Floor::AutoConnect()
 {
     int dx[4] = { 1, -1,  0,  0 };
@@ -189,7 +245,6 @@ void Floor::Draw()
     {
         room->Draw(roomTex);
     }
-    map.Draw();
 }
 
 Floor::~Floor()
@@ -197,11 +252,10 @@ Floor::~Floor()
     UnloadTexture(roomTex);
 }
 
-void Floor::UpdateRooms()
+void Floor::Update()
 {
     for (auto& room: rooms)
     {
         room->Update();
     }
-    map.Update();
 }

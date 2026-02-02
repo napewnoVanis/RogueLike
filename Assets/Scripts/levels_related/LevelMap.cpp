@@ -45,12 +45,25 @@ static bool BossRevealed(Room* boss, std::vector<Room*>& byId)
     return false;
 }
 
-LevelMap::LevelMap(std::vector<std::unique_ptr<Room>>& rooms, Camera2D* camera) : rooms(rooms)
+LevelMap::LevelMap(std::vector<std::unique_ptr<Room>>& rooms, Camera2D* camera)
 {
     this->camera = camera;
     cellSize = 70.0f * 4.0f;
     tag = Tag::None;
     LoadMapTextures();
+}
+
+LevelMap::LevelMap()
+{
+    cellSize = 70.0f * 4.0f;
+    tag = Tag::None;
+    LoadMapTextures();
+}
+
+void LevelMap::Init(vector<unique_ptr<Room>>& rooms, Camera2D* camera)
+{
+    this->rooms=&rooms;
+    this->camera=camera;
 }
 
 void LevelMap::TryFindCamera()
@@ -105,7 +118,7 @@ void LevelMap::Draw()
     int baseX = 0;
     int baseY = 0;
     bool hasBase = false;
-    for (auto& r : rooms)
+    for (auto& r : *rooms)
     {
         if (!r) continue;
         if (r->getType()!=room_type::start) continue;
@@ -114,12 +127,19 @@ void LevelMap::Draw()
         hasBase = true;
         break;
     }
-    if (!hasBase && rooms.size() > 0)
+    if (!hasBase)
     {
-        baseX = rooms[0]->getX();
-        baseY = rooms[0]->getY();
-        hasBase = true;
+        for (auto &r : *rooms)
+        {
+            if (!r) continue;
+            baseX = r->getX();
+            baseY = r->getY();
+            hasBase = true;
+            break;
+        }
     }
+    if (!hasBase) return;
+
 
     float zoom = 1.0f;
     Vector2 target = {0,0};
@@ -146,7 +166,7 @@ void LevelMap::Draw()
 
     int minX = 100000, minY = 100000, maxX = -100000, maxY = -100000;
     int maxId = -1;
-    for (auto& r : rooms)
+    for (auto& r : *rooms)
     {
         if (!r) continue;
         minX = std::min(minX, r->getX());
@@ -205,13 +225,13 @@ void LevelMap::Draw()
     float roomOff = (tile - roomSize) / 2.0f;
 
     std::vector<Vector2> centers;
-    std::vector<unsigned char> has;
+    std::vector<bool> has;
     std::vector<Room*> byId;
     centers.resize(maxId+1);
     has.resize(maxId+1, 0);
     byId.resize(maxId+1, nullptr);
 
-    for (auto& r : rooms)
+    for (auto& r : *rooms)
     {
         if (!r) continue;
         int id = r->getId();
@@ -227,10 +247,10 @@ void LevelMap::Draw()
 
     float lineTh = 10.0f*s/zoom;
     Color curFill = {0,255,0,(unsigned char)(a*0.20f)};
-    Color curLine = {0,255,0,(unsigned char)(a)};
+    Color curLine = {0,255,0,a};
     float curTh = 8.0f*s/zoom;
 
-    for (auto& r : rooms)
+    for (auto& r : *rooms)
     {
         if (!r) continue;
         int aId = r->getId();
@@ -259,7 +279,7 @@ void LevelMap::Draw()
         }
     }
 
-    for (auto& r : rooms)
+    for (auto& r : *rooms)
     {
         if (!r) continue;
 

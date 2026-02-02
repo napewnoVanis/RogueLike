@@ -21,7 +21,7 @@ int main()
 
     RenderTexture2D target = LoadRenderTexture(VIRTUAL_W, VIRTUAL_H);
 
-    Player player("Assets/Sprites/Player", 500, 2.5, 10, { 800, 750 });
+    Player player("Assets/Sprites/Player", { 800, 750 });
     //Enemy enemy("Assets/Sprites/Player", 500, 3, 10, { 700, 700 });
     //Mouse mouse(700, 750, 1);
     Floor zero(7, 0);
@@ -51,13 +51,13 @@ int main()
         }
 
         player.Update();
-        zero.UpdateRooms();
+        zero.Update();
         BeginTextureMode(target);
         ClearBackground(RAYWHITE);
 
         BeginMode2D(player.GetCamera());
-        player.Draw();
         zero.Draw();
+        player.Draw();
         EndMode2D();
 
         //std::string s = std::to_string(player.GetHP()) + "," + std::to_string(mouse.GetHP());

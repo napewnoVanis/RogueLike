@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <memory>
 #include "Door.h"
+
+class Player;
 enum room_type
 {
     null,
@@ -28,7 +30,7 @@ class Room
     int depth;
     pair<int,int> cords{0,0};
     vector<unique_ptr<Door>> doors;
-
+    Player* player = nullptr;
     static const int GRID_W = 13;
     static const int GRID_H = 7;
     static const int CELL = 114;
@@ -39,7 +41,7 @@ class Room
     int enemiescount=0;
     bool discovered=false;
 public:
-    Room(room_type type, int depth, int x, int y, int id): type(type), depth(depth), cords{x,y}, id(id){activeroom = false;}
+    Room(room_type type, int depth, int x, int y, int id);
     int getId(){return id;}
     room_type getType(){return type;}
     void setType(room_type type){this->type = type;}
@@ -62,6 +64,7 @@ public:
     vector<unique_ptr<Door>>& GetDoors() { return doors; }
     void FillRoom(Tag tag, int lvl);
     void PlaceBoss(Tag tag, int lvl);
+    void FillTreasures(Tag tag, int lvl);
     int GetGridW(){return GRID_W;}
     int GetGridH(){return GRID_H;}
     Vector2 GetCellPosition(int i, int j);
@@ -73,7 +76,8 @@ public:
     bool IsActive(){return activeroom;}
     int GetEnemiesCount(){return enemiescount;}
     bool IsDiscovered(){return discovered;}
-};
+    void FillShop(Tag tag, int lvl);
+    };
 
 
 

@@ -22,17 +22,17 @@ Mouse::Mouse(float x, float y, int id, bool boss)
     position = {x+60,y+60};
     if (boss)
     {
-        hp=10;
-        size=2;
-        speed=500;
+        hp=25;
+        size=2.5;
+        speed=800;
         damage=5;
     }
     else
     {
-        hp = 1;
+        hp = 10;
         size = 1;
         speed = 200;
-        damage = 1;
+        damage = 2;
     }
     tag = Tag::Enemy;
     circle = Circle(position,50*size);
@@ -51,6 +51,7 @@ Mouse::Mouse(float x, float y, int id, bool boss)
         if (othercollider->GetParent()->GetTag()==Tag::Player)
         {
             player = dynamic_cast<Player*>(othercollider->GetParent());
+            break;
         }
     }
 }
@@ -72,7 +73,7 @@ void Mouse::Draw()
     Vector2 origin = { w/2.0f, h/2.0f };
 
     DrawTexturePro(*texture, src, dest, origin, rotation, WHITE);
-    collider.DebugDraw();
+    //collider.DebugDraw();
 }
 
 float Mouse::RandomAngle()
