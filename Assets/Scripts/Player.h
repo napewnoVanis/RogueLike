@@ -17,6 +17,8 @@
 
 #include "MainCamera.h"
 #include "Weapon.h"
+class Stairs;
+class Key;
 class PassiveItems;
 
 class Player : public Entity
@@ -45,7 +47,8 @@ class Player : public Entity
     float critChance;
     float critDamage;
     Item* touchedItem = nullptr;
-
+    Key* touchedkey =nullptr;
+    Stairs* touchedstairs=nullptr;
     bool shield = false;
     float shieldhp = 20;
     bool activenote = false;
@@ -55,7 +58,7 @@ class Player : public Entity
     int currentRoomId = -1;
     int clearedRooms = 0;
     int lastRoomId = -1;
-
+    int keycount = 0;
     int roomGadgetId = -1;
     int roomGadgetRoom = -1;
     struct HistState
@@ -86,7 +89,7 @@ class Player : public Entity
     };
     vector<TempEffect> tempEffects;
     vector<unique_ptr<Room>>* roomsPtr = nullptr;
-
+    int GetEnemiesInRoomById(int rid);
     public:
     Player(const string &folderpath, Vector2 position);
     ~Player();
@@ -99,7 +102,7 @@ class Player : public Entity
     void ApplyGhost(bool apply);
     void ApplyRicochet(bool apply);
     void SetWeapon(MODE m);
-    void InitMap(vector<unique_ptr<Room>>& rooms){roomsPtr=&rooms;hud.InitMap(rooms, &GetCamera());}
+    void InitMap(vector<unique_ptr<Room>>& rooms);
     void SetHP(float value, Oper op);
     void SetMaxHP(float percent, Oper op);
     void SetDamage(float value, Oper op);
@@ -140,6 +143,11 @@ class Player : public Entity
     {
         return 20;
     }
+    bool TryRewind3s();
+    bool TryBlink();
+    void SetPosition(Vector2 pos){position=pos;}
+    int GetKeyCount(){ return keycount; }
+    void OnFloorChange();
 };
 
 

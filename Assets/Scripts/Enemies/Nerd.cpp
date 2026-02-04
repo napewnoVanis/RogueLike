@@ -20,6 +20,16 @@ static unordered_set<Nerd*> g_liveNerds;
 
 static constexpr float V_W = 1920.0f;
 static constexpr float V_H = 1080.0f;
+static Texture2D nerdTex;
+static bool g_obstacleTexturesLoaded = false;
+
+
+static void LoadObstacleTextures()
+{
+    if (g_obstacleTexturesLoaded) return;
+    nerdTex = LoadTexture("Assets/Sprites/enemies/nerd.png");
+    g_obstacleTexturesLoaded = true;
+}
 
 static int ReadDigitKey()
 {
@@ -47,8 +57,8 @@ Nerd::Nerd(float x, float y, int id)
 
     this->id = id;
 
-    hp = 8.0f;
-    maxHP = 8.0f;
+    hp = 15.0f;
+    maxHP = 15.0f;
     speed = 0.0f;
     size = 1.0f;
 
@@ -58,6 +68,7 @@ Nerd::Nerd(float x, float y, int id)
     collider.Register();
 
     g_liveNerds.insert(this);
+    LoadObstacleTextures();
 }
 
 Nerd::~Nerd()
@@ -196,10 +207,20 @@ void Nerd::Update()
 void Nerd::Draw()
 {
     Rectangle r = collider.GetRectangle();
-    DrawRectangleRec(r, {230, 230, 230, 255});
-    DrawRectangleLinesEx(r, 2, BLACK);
-    DrawText("Nerd", (int)r.x + 8, (int)r.y + 8, 18, BLACK);
 
+
+    Rectangle src = { 0.0f, 0.0f, (float)nerdTex.width, (float)nerdTex.height };
+
+    Rectangle dest = {
+        r.x + r.width/2.0f,
+        r.y + r.height/2.0f,
+        r.width,
+        r.height
+    };
+
+    Vector2 origin = { r.width/2.0f, r.height/2.0f };
+
+    DrawTexturePro(nerdTex, src, dest, origin, 0.0f, WHITE);
     if (!g_taskActive) return;
     if (g_taskOwner != this) return;
     if (!player) return;

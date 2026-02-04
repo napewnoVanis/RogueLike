@@ -8,6 +8,7 @@
 static Texture2D mouseTex;
 static bool g_obstacleTexturesLoaded = false;
 
+
 static void LoadObstacleTextures()
 {
     if (g_obstacleTexturesLoaded) return;
@@ -22,6 +23,7 @@ Mouse::Mouse(float x, float y, int id, bool boss)
     position = {x+60,y+60};
     if (boss)
     {
+        maxHP = 25;
         hp=25;
         size=2.5;
         speed=800;
@@ -29,7 +31,8 @@ Mouse::Mouse(float x, float y, int id, bool boss)
     }
     else
     {
-        hp = 10;
+        maxHP = 8;
+        hp = 8;
         size = 1;
         speed = 200;
         damage = 2;

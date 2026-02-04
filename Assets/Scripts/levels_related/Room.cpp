@@ -4,14 +4,26 @@
 
 #include "Room.h"
 #include "Door.h"
-#include "Enemy.h"
 #include "Block.h"
 #include "Bully.h"
+#include "DutyPair.h"
+#include "Ghost.h"
+#include "Healer.h"
+#include "HELICOPTER.h"
+#include "Key.h"
 #include "Nerd.h"
+#include "OldStudent.h"
+#include "PETeacher.h"
+#include "PhoneGuy.h"
+#include "PhysicTeacher.h"
 #include "Enemies/Mouse.h"
 #include "Enemies/Spider.h"
 #include "Player.h"
 #include "Security.h"
+#include "Slingshoter.h"
+#include "Solider.h"
+#include "Stairs.h"
+#include "YoungStudent.h"
 
 Room::Room(room_type type, int depth, int x, int y, int id): type(type), depth(depth), cords{x,y}, id(id){
     activeroom = false;
@@ -25,7 +37,7 @@ Room::Room(room_type type, int depth, int x, int y, int id): type(type), depth(d
         }
     }
 }
-void Room::Draw(Texture2D roomTex)
+void Room::Draw(Texture2D roomTex, int lvl)
 {
     DrawTexture(roomTex, (getX()-10)*1920, (getY()-10)*1080, WHITE);
     for (auto& door : doors)
@@ -40,6 +52,37 @@ void Room::Draw(Texture2D roomTex)
             else grid[i][j]->Draw();
         }
     }
+    if (type==start && lvl==0)
+    {
+        const float ox = (getX() - 10) * 1920.0f;
+        const float oy = (getY() - 10) * 1080.0f;
+
+        const int fontSize = 36;
+        const int lineGap  = 10;
+
+        const char* lines[] = {
+            "WASD - movement",
+            "Leftclick - shoot",
+            "Mouse - Aim",
+            "Ctrl - Gadget",
+            "Shift - One time use item",
+            "E - pickup/interact"
+        };
+
+        const int n = (int)(sizeof(lines) / sizeof(lines[0]));
+
+        const float startX = ox + 520.0f;
+        const float centerY = oy + 540.0f;
+        const float blockH = n * fontSize + (n - 1) * lineGap;
+        float y = centerY - blockH * 0.5f;
+
+        for (int i = 0; i < n; ++i)
+        {
+            DrawText(lines[i], (int)startX + 2, (int)y + 2, fontSize, BLACK);
+            y += (float)fontSize + (float)lineGap;
+        }
+    }
+
 }
 void Room::SetDoors(vector<unique_ptr<Room>>& allRooms)
 {
@@ -72,10 +115,10 @@ void Room::SetDoors(vector<unique_ptr<Room>>& allRooms)
 }
 void Room::FillRoom(Tag tag, int lvl)
 {
-    int EnemyAmount    = Run::GenerateinRange(2+lvl, 5+lvl, tag, lvl);
-    //int EnemyAmount=0;
+    int EnemyAmount    = Run::GenerateinRange(2+lvl*1.5, 5+lvl*1.5, tag, lvl);
+    //int EnemyAmount=15;
     enemiescount = EnemyAmount;
-    int ObstacleAmount = Run::GenerateinRange(1, 5, tag, lvl);
+    int ObstacleAmount = Run::GenerateinRange(0, 5, tag, lvl);
     //int ObstacleAmount = 27;
 
     int minI = 2;
@@ -114,8 +157,93 @@ void Room::FillRoom(Tag tag, int lvl)
                         switch (lvl)
                         {
                             case 0:
-                            if (res<=50) grid[i][j] = make_unique<Security>(x,y,nextEnemyId++);
+                            //grid[i][j] = make_unique<HELICOPTER>(x,y,nextEnemyId++);
+                            if (res<=50) grid[i][j] = make_unique<Mouse>(x,y,nextEnemyId++);
                             else grid[i][j] = make_unique<Spider>(x,y,nextEnemyId++, *this);
+                            break;
+                        case 1:
+                            if (res<=50)
+                            {
+                                if(Run::GenerateDecision(50, tag,id))grid[i][j] =  make_unique<Bully>(x,y,nextEnemyId++);
+                                else grid[i][j]=make_unique<Nerd>(x,y,nextEnemyId++);
+                            }
+                            else
+                            {
+                                int res2 = Run::GenerateinRange(0,100,tag,id);
+                                if (res2<=50) grid[i][j] = make_unique<Mouse>(x,y,nextEnemyId++);
+                                else grid[i][j] = make_unique<Spider>(x,y,nextEnemyId++, *this);
+                            }
+                            break;
+                        case 2:
+                            if (res<=50)
+                            {
+                                if(Run::GenerateDecision(50, tag,id))grid[i][j] =  make_unique<OldStudent>(x,y,nextEnemyId++);
+                                else grid[i][j]=make_unique<Healer>(x,y,nextEnemyId++);
+                            }
+                            else
+                            {
+                                int res2 = Run::GenerateinRange(0,100,tag,id);
+                                if (res2<=25) grid[i][j] = make_unique<Mouse>(x,y,nextEnemyId++);
+                                else if (res2<=50)grid[i][j] = make_unique<Spider>(x,y,nextEnemyId++, *this);
+                                else if (res2<=75)grid[i][j] = make_unique<Bully>(x,y,nextEnemyId++);
+                                else grid[i][j]=make_unique<Nerd>(x,y,nextEnemyId++);
+                            }
+                            break;
+                        case 3:
+                            if (res<=50)
+                            {
+                                if(Run::GenerateDecision(50, tag,id))grid[i][j] =  make_unique<YoungStudent>(x,y,nextEnemyId++);
+                                else grid[i][j]=make_unique<Slingshoter>(x,y,nextEnemyId++);
+                            }
+                            else
+                            {
+                                int res2 = Run::GenerateinRange(0,150,tag,id);
+                                if (res2<=25) grid[i][j] = make_unique<Mouse>(x,y,nextEnemyId++);
+                                else if (res2<=50)grid[i][j] = make_unique<Spider>(x,y,nextEnemyId++, *this);
+                                else if (res2<=75)grid[i][j] = make_unique<Bully>(x,y,nextEnemyId++);
+                                else if (res2<=100) grid[i][j]=make_unique<Nerd>(x,y,nextEnemyId++);
+                                else if (res2<=125) grid[i][j]=make_unique<OldStudent>(x,y,nextEnemyId++);
+                                else  grid[i][j]=make_unique<Healer>(x,y,nextEnemyId++);
+                            }
+                            break;
+                        case 4:
+                            if (res<=50)
+                            {
+                                if(Run::GenerateDecision(50, tag,id))grid[i][j] =  make_unique<Ghost>(x,y,nextEnemyId++);
+                                else grid[i][j]=make_unique<PhoneGuy>(x,y,nextEnemyId++);
+                            }
+                            else
+                            {
+                                int res2 = Run::GenerateinRange(0,200,tag,id);
+                                if (res2<=25) grid[i][j] = make_unique<Mouse>(x,y,nextEnemyId++);
+                                else if (res2<=50)grid[i][j] = make_unique<Spider>(x,y,nextEnemyId++, *this);
+                                else if (res2<=75)grid[i][j] = make_unique<Bully>(x,y,nextEnemyId++);
+                                else if (res2<=100) grid[i][j]=make_unique<Nerd>(x,y,nextEnemyId++);
+                                else if (res2<=125) grid[i][j]=make_unique<OldStudent>(x,y,nextEnemyId++);
+                                else if (res2<=150) grid[i][j]=make_unique<Healer>(x,y,nextEnemyId++);
+                                else if (res2<=175) grid[i][j]=make_unique<YoungStudent>(x,y,nextEnemyId++);
+                                else  grid[i][j]=make_unique<Slingshoter>(x,y,nextEnemyId++);
+                            }
+                            break;
+                        case 5:
+                            if (res<=25)
+                            {
+                                grid[i][j] =  make_unique<Solider>(x,y,nextEnemyId++);
+                            }
+                            else
+                            {
+                                int res2 = Run::GenerateinRange(0,250,tag,id);
+                                if (res2<=25) grid[i][j] = make_unique<Mouse>(x,y,nextEnemyId++);
+                                else if (res2<=50)grid[i][j] = make_unique<Spider>(x,y,nextEnemyId++, *this);
+                                else if (res2<=75)grid[i][j] = make_unique<Bully>(x,y,nextEnemyId++);
+                                else if (res2<=100) grid[i][j]=make_unique<Nerd>(x,y,nextEnemyId++);
+                                else if (res2<=125) grid[i][j]=make_unique<OldStudent>(x,y,nextEnemyId++);
+                                else if (res2<=150) grid[i][j]=make_unique<Healer>(x,y,nextEnemyId++);
+                                else if (res2<=175) grid[i][j]=make_unique<YoungStudent>(x,y,nextEnemyId++);
+                                else if (res2<=200) grid[i][j]=make_unique<Slingshoter>(x,y,nextEnemyId++);
+                                else if (res2<=250) grid[i][j]=make_unique<Ghost>(x,y,nextEnemyId++);
+                                else  grid[i][j]=make_unique<PhoneGuy>(x,y,nextEnemyId++);
+                            }
                             break;
                         }
                     }
@@ -139,7 +267,29 @@ void Room::PlaceBoss(Tag tag, int lvl)
 {
     enemiescount=1;
     Vector2 xy = GetCellPosition(GRID_W/2, GRID_H/2);
-    grid[GRID_W/2][GRID_H/2] = make_unique<Mouse>(xy.x,xy.y,nextEnemyId++,true);
+    switch (lvl)
+    {
+    case 0:
+        grid[GRID_W/2][GRID_H/2] = make_unique<Mouse>(xy.x,xy.y,nextEnemyId++,true);
+        break;
+    case 1:
+        grid[GRID_W/2][GRID_H/2] = make_unique<Security>(xy.x,xy.y,nextEnemyId++);
+        break;
+    case 2:
+        grid[GRID_W/2][GRID_H/2] = make_unique<PhysicTeacher>(xy.x,xy.y,nextEnemyId++);
+        break;
+    case 3:
+        grid[GRID_W/2][GRID_H/2] = make_unique<PETeacher>(xy.x,xy.y,nextEnemyId++);
+        break;
+    case 4:
+        grid[GRID_W/2][GRID_H/2] = make_unique<DutyPair>(xy.x,xy.y,nextEnemyId++);
+        break;
+    case 5:
+        grid[GRID_W/2][GRID_H/2] = make_unique<HELICOPTER>(xy.x,xy.y,nextEnemyId++);
+        break;
+
+    }
+
 }
 
 void Room::FillTreasures(Tag tag, int lvl)
@@ -178,7 +328,7 @@ void Room::FillTreasures(Tag tag, int lvl)
         if (!inv.HasItemId(itemid)) break;
     }
 
-    grid[cx][cy] = Item::CreateItem(10);
+    grid[cx][cy] = Item::CreateItem(itemid);
     if (!grid[cx][cy]) return;
 
     Item* it = dynamic_cast<Item*>(grid[cx][cy].get());
@@ -187,6 +337,12 @@ void Room::FillTreasures(Tag tag, int lvl)
     it->SetWorldSlot(&grid[cx][cy]);
     it->OnDrop(xy);
 }
+
+void Room::FillStart(Tag tag, int lvl)
+{
+    grid[GRID_W/2][GRID_H/2] = make_unique<Stairs>(GetCellPosition(GRID_W/2, GRID_H/2), lvl);
+}
+
 void Room::FillShop(Tag tag, int lvl)
 {
     enemiescount = 0;
@@ -218,6 +374,7 @@ void Room::FillShop(Tag tag, int lvl)
 
     for (int k = 0; k < 4; k++)
     {
+        int price = Run::GenerateinRange((2+lvl*1.5)*(6+lvl*3), (5+lvl*1.5)*(6+lvl*3), tag,  lvl);
         int i = spots[k][0];
         int j = spots[k][1];
 
@@ -231,6 +388,7 @@ void Room::FillShop(Tag tag, int lvl)
             while (tries-- > 0)
             {
                 itemid = Run::GenerateinRange(35, 41, tag, lvl);
+                price= price /2;
                 if (!inv) break;
                 if (!inv->HasItemId(itemid)) break;
             }
@@ -254,7 +412,6 @@ void Room::FillShop(Tag tag, int lvl)
 
         it->SetWorldSlot(&grid[i][j]);
 
-        int price = Run::GenerateinRange(1, 10, tag, lvl + 1000 + k*17);
         it->SetShopPrice(price);
 
         it->OnDrop(xy);
@@ -307,6 +464,11 @@ void Room::Update()
                 else grid[i][j]->Update();
             }
         }
+    }
+    if (type==boss && enemiescount==0 && !keycreated)
+    {
+        grid[GRID_W/2][GRID_H/2] = make_unique<Key>(GetCellPosition(GRID_W/2, GRID_H/2));
+        keycreated=true;
     }
     for (auto& door : doors)
         door->Update();

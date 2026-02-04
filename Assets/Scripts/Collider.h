@@ -71,7 +71,7 @@ public:
             break;
         }
     }
-
+    static void ClearRegistry();
 };
 
 

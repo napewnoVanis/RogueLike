@@ -46,31 +46,19 @@ Bully::Bully(float x, float y, int id)
     this->id = id;
     speed = 175;
     size = 3.0f;
+    maxHP=20;
     hp = 20;
-    damage = 2;
+    damage = 3;
     position = {x,y};
 
     scale = size/10;
 
-    namespace fs = filesystem;
-    vector<fs::path> files;
-    for (const auto &entry: fs::directory_iterator("Assets/Sprites/Player"))
-    {
-        if (!entry.is_regular_file()) continue;
-        string ext = entry.path().extension().string();
-        if (ext == ".png") files.push_back(entry.path());
-    }
-    sort(files.begin(), files.end());
-    for (auto path: files)
-    {
-        Texture2D tex = LoadTexture(path.string().c_str());
-        sprites.push_back(tex);
-    }
-
+    Asset::LoadEnemySprites("Assets/Sprites/enemies/bully", enemysprites);
+    if (enemysprites) sprites = *enemysprites;
     frame = 8;
     if (sprites.size() > 0)
     {
-        Rectangle r = { position.x, position.y, sprites[8].width*scale, sprites[8].height*scale };
+        Rectangle r = { position.x, position.y, 100, 100 };
         collider = Collider(r, this);
         collider.Register();
     }
@@ -78,8 +66,6 @@ Bully::Bully(float x, float y, int id)
 
 Bully::~Bully()
 {
-    for (auto &tex : sprites)
-        UnloadTexture(tex);
     collider.Unregister();
 }
 
@@ -119,7 +105,7 @@ bool Bully::CanMoveTo(Vector2 pos)
 
     Rectangle old = collider.GetRectangle();
 
-    Rectangle r = { pos.x, pos.y, sprites[8].width*scale, sprites[8].height*scale };
+    Rectangle r = { pos.x, pos.y, 100, 100 };
     collider.SetRectangle(r);
 
     bool hit = SolidHit();
@@ -148,7 +134,7 @@ void Bully::Animate(float dt, bool moving)
     if (!moving)
     {
         frame = 8;
-        Rectangle r = { position.x, position.y, sprites[8].width*scale, sprites[8].height*scale };
+        Rectangle r = { position.x, position.y, 100, 100 };
         collider.SetRectangle(r);
         return;
     }
@@ -254,7 +240,7 @@ void Bully::Move(float dt, bool &moving)
     Vector2 old = position;
     position = bestPos;
 
-    Rectangle r = { position.x, position.y, sprites[8].width*scale, sprites[8].height*scale };
+    Rectangle r = { position.x, position.y, 100, 100 };
     collider.SetRectangle(r);
 
     Vector2 mv = { position.x - old.x, position.y - old.y };

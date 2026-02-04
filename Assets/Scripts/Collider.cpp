@@ -5,6 +5,8 @@
 #include <raylib.h>
 #include <filesystem>
 
+#include "MainCamera.h"
+
 bool CheckPixelPerfectCollision(const Image& imageA, const Rectangle& rectangleA, float scaleA,
                                 const Image& imageB, const Rectangle& rectangleB, float scaleB)
 {
@@ -124,7 +126,7 @@ bool Collider::IsColliding(const Collider& otherCollider) const {
                 case ColliderType::MIXED: {
                     Rectangle otherrect = otherCollider.GetRectangle();
                     if (CheckCollisionRecs(thisrect, otherrect)) {
-                        return CheckPixelPerfectCollision(otherCollider.GetImage(), otherrect, scale, thisrect);
+                        return CheckPixelPerfectCollision(otherCollider.GetImage(), otherrect, otherCollider.GetScale(), thisrect);
                     }
                     break;
                 }
@@ -144,7 +146,7 @@ bool Collider::IsColliding(const Collider& otherCollider) const {
                 case ColliderType::MIXED: {
                     Rectangle otherrect = otherCollider.GetRectangle();
                     if (CheckCollisionCircleRec(circle.center, circle.radius, otherrect)) {
-                        return CheckPixelPerfectCollision(otherCollider.GetImage(), otherrect, scale, circle);
+                        return CheckPixelPerfectCollision(otherCollider.GetImage(), otherrect, otherCollider.GetScale(), circle);
                     }
                     break;
                 }
@@ -172,7 +174,7 @@ bool Collider::IsColliding(const Collider& otherCollider) const {
                 case ColliderType::MIXED: {
                     Rectangle otherrect = otherCollider.GetRectangle();
                     if (CheckCollisionRecs(thisrect, otherrect)) {
-                        return CheckPixelPerfectCollision(GetImage(), thisrect, scale, otherCollider.GetImage(), otherrect,scale);
+                        return CheckPixelPerfectCollision(GetImage(), thisrect, scale, otherCollider.GetImage(), otherrect, otherCollider.GetScale());
                     }
                     break;
                 }
@@ -204,4 +206,21 @@ void Collider::Init(Rectangle rectangle, std::vector<std::filesystem::path>& fil
         image = ImageCopy(sprites[8]);
 }
 
+void Collider::ClearRegistry()
+{
+    auto copy = registry;
+
+    for (Collider* c : copy)
+    {
+        if (!c) continue;
+
+        auto* parent = c->GetParent();
+        if (!parent) continue;
+
+        if (parent->GetTag() == Tag::Player) continue;
+        if (dynamic_cast<MainCamera*>(parent) != nullptr) continue;
+
+        c->Unregister();
+    }
+}
 

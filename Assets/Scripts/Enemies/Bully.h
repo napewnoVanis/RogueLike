@@ -10,6 +10,7 @@ class Player;
 
 class Bully : public Entity
 {
+protected:
     int id;
     Player* player = nullptr;
     float scale;
@@ -25,7 +26,7 @@ class Bully : public Entity
 
     int avoidSign = 1;
     float avoidTimer = 0.0f;
-
+    std::vector<Texture2D>* enemysprites = nullptr;
     void FindPlayer();
     bool SolidHit();
     bool CanMoveTo(Vector2 pos);

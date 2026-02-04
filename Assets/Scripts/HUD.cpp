@@ -215,11 +215,11 @@ void HUD::Draw()
         string cd = CooldownText(gad, player);
         if (cd.size() > 0)
         {
-            int fcd = (int)(22/zoom);
+            int fcd = (int)(46/zoom);
             if (fcd < 12) fcd = 12;
 
             int tw = MeasureText(cd.c_str(), fcd);
-            DrawText(cd.c_str(), (int)(sx + slot/2.0f - (tw/2.0f)*s), (int)(sy + slot - (fcd+6)*s), fcd, BLACK);
+            DrawText(cd.c_str(), (int)(sx + slot/2.0f - (tw/2.0f)*s), (int)(sy + slot - (fcd+6)*s)+50, fcd, BLACK);
         }
     }
 }

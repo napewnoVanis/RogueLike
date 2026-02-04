@@ -10,7 +10,7 @@
 #include "Run.h"
 #include <cmath>
 
-static void KillAllEnemies(Player* player)
+void OneUseItem::KillAllEnemies(Player* player)
 {
     if (!player) return;
 
@@ -96,7 +96,7 @@ void OneUseItem::Use()
         break;
 
     case 40:
-        // skip for now
+        CloseWindow();
         break;
 
     case 41:

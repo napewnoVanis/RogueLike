@@ -2,7 +2,7 @@
 #include "raylib.h"
 #include "Player.h"
 #include "Block.h"
-#include "Enemy.h"
+
 #include "Floor.h"
 #include <Run.h>
 
@@ -22,9 +22,9 @@ int main()
     RenderTexture2D target = LoadRenderTexture(VIRTUAL_W, VIRTUAL_H);
 
     Player player("Assets/Sprites/Player", { 800, 750 });
-    //Enemy enemy("Assets/Sprites/Player", 500, 3, 10, { 700, 700 });
-    //Mouse mouse(700, 750, 1);
-    Floor zero(7, 0);
+
+    int lvl=0;
+    unique_ptr<Floor> f = make_unique<Floor>(10+(lvl*3), lvl);
     bool fullscreen = false;
     int winW = GetScreenWidth();
     int winH = GetScreenHeight();
@@ -51,17 +51,27 @@ int main()
         }
 
         player.Update();
-        zero.Update();
+        if (player.GetHP()<=0) return 0;;
+        f->Update();
+        if (f->IsComplete())
+        {
+            lvl++;
+            Collider::ClearRegistry();
+            player.OnFloorChange();
+            f.reset();
+            f = make_unique<Floor>(10+(lvl*3), lvl);
+            player.SetPosition({800,700});
+            continue;
+        }
         BeginTextureMode(target);
         ClearBackground(RAYWHITE);
 
         BeginMode2D(player.GetCamera());
-        zero.Draw();
+
+        f->Draw();
         player.Draw();
         EndMode2D();
 
-        //std::string s = std::to_string(player.GetHP()) + "," + std::to_string(mouse.GetHP());
-        //DrawText(s.c_str(), 20, 20, 30, GRAY);
         EndTextureMode();
         int sw = GetRenderWidth();
         int sh = GetRenderHeight();

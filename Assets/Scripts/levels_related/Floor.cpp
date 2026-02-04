@@ -91,6 +91,11 @@ Floor::Floor(int roomscount, int level)
         else if (r->getType()==room_type::boss) r->PlaceBoss(tag, level);
         else if (r->getType()==room_type::treasure) r->FillTreasures(tag, level);
         else if (r->getType()==room_type::shop) r->FillShop(tag, level);
+        else
+        {
+            r->FillStart(tag, level);
+            stairs = dynamic_cast<Stairs*>(r->GetCell(6,3));
+        }
     }
     auto& colliders = Collider::GetAllColliders();
     for (auto& othercollider : colliders)
@@ -243,7 +248,7 @@ void Floor::Draw()
 {
     for (auto& room: rooms)
     {
-        room->Draw(roomTex);
+        room->Draw(roomTex, lvl);
     }
 }
 

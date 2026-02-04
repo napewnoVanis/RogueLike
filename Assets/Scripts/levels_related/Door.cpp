@@ -54,8 +54,8 @@ void Door::Use(Vector2* position, MainCamera* camera)
     else if (dx == 0 && dy == 1) position->y += 500;
     else if (dx == 0 && dy == -1) position->y -= 500;
     camera->Move(dx, dy);
-    opened=false;
-    otherRoom->Activate();
+        if (thisRoom) thisRoom->Freeze();
+        if (otherRoom) otherRoom->Activate();
 }
 }
 

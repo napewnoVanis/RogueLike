@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "LevelMap.h"
+#include "Stairs.h"
 
 class Floor : public Asset
 {
@@ -21,12 +22,14 @@ class Floor : public Asset
     Texture2D roomTex;
     void AutoConnect();
     void PlaceSpecial();
+    Stairs* stairs;
     public:
     Floor(int roomscount, int level);
     void Draw() override;
     void Update() override;
     ~Floor();
     vector<unique_ptr<Room>>& GetRooms(){return rooms;}
+    bool IsComplete(){if (stairs) return stairs->IsUsed(); else return false;}
 };
 
 

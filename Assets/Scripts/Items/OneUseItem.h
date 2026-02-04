@@ -14,6 +14,7 @@ public:
     void Use();
     void OnPickUpExtra() override{}
     void OnDropExtra() override {}
+    static void KillAllEnemies(Player* player);
 };
 
 

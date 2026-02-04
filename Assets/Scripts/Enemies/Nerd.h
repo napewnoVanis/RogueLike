@@ -24,6 +24,10 @@ public:
 
     void Update() override;
     void Draw() override;
+    void Damage(float damage) override
+    {
+        hp-=damage;
+    }
 };
 
 #endif

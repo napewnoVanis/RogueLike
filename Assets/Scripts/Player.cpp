@@ -7,12 +7,14 @@
 #include <iostream>
 
 #include "Block.h"
-#include "Enemy.h"
+
 #include "Door.h"
 #include "Floor.h"
 #include "Inventory.h"
 #include "WeaponItem.h"
 #include "Item.h"
+#include "Key.h"
+#include "Stairs.h"
 using namespace std;
 
 Player::Player(const string &folderpath, Vector2 position) : hud(this){
@@ -131,12 +133,33 @@ void Player::CollisionCheck(Vector2 &oldpos, bool &moving){
                 if (it) touchedItem = it;
             }
         }
+        if (parent->GetTag()==Tag::Key && collider.IsColliding(*othercollider))
+        {
+            if (IsKeyDown(KEY_E))
+            {
+                Key* k = dynamic_cast<Key*>(othercollider->GetParent());
+                k->PickUp(keycount);
+            }
+        }
+        if (parent->GetTag()==Tag::Stairs && collider.IsColliding(*othercollider))
+        {
+            if (IsKeyPressed(KEY_E))
+            {
+                auto st = dynamic_cast<Stairs*>(othercollider->GetParent());
+                if (st->IsUnlocked()==false) st->TryUnlock(keycount);
+                else st->Use();
+            }
+        }
     }
-    if (touchedItem && IsKeyPressed(KEY_E))
+    if (IsKeyPressed(KEY_E))
     {
-        touchedItem->Get(inventory);
-        touchedItem = nullptr;
+        if (touchedItem )
+        {
+            touchedItem->Get(inventory);
+            touchedItem = nullptr;
+        }
     }
+
 }
 
 void Player::Damage(float damage)
@@ -154,7 +177,7 @@ void Player::Damage(float damage)
         {
             hp = maxHP;
             activenote = false;
-            //delete from inventory
+            inventory.RemoveItemById(0);
             return;
         }
         hp = res;
@@ -164,59 +187,71 @@ void Player::Damage(float damage)
 }
 
 void Player::Update() {
-    Vector2 oldposition = position;
     bool moving = false;
     float dt = GetFrameTime();
+
     UpdateRoomInfo();
     RecordHistory(dt);
     UpdateChem(dt);
     UpdateTempEffects(dt);
+
     if (inventory.GetGadgetItem())
     {
         inventory.GetGadgetItem()->UpdateCooldown(dt, clearedRooms, clock);
 
         if (IsKeyPressed(KEY_LEFT_CONTROL) || IsKeyPressed(KEY_RIGHT_CONTROL))
         {
-            inventory.GetGadgetItem()->TryUse(
-                this, currentRoomId, clearedRooms, clock
-            );
+            inventory.GetGadgetItem()->TryUse(this, currentRoomId, clearedRooms, clock);
         }
     }
-    if (inventory.GetOneUseItem()&&(IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT)))
+
+    if (inventory.GetOneUseItem() && (IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT)))
     {
         inventory.UseOneUse();
     }
 
-    if (shield && shieldhp<20)
+    Vector2 oldposition = position;
+
+    if (shield && shieldhp < 20)
     {
         shieldhp += 2.0f * dt;
         if (shieldhp > 20) shieldhp = 20;
     }
+
     if (regen)
     {
         hp += 0.5f * dt;
         if (shieldhp > maxHP) shieldhp = maxHP;
     }
+
     Move(dt, moving);
     InvincibleTimer(dt);
+
     Rectangle rectangle{position.x, position.y, sprites[frame].width*size, sprites[frame].height * size};
     collider.SetRectangle(rectangle);
     collider.SetFrame(frame);
     collider.SetScale(size);
+
     CollisionCheck(oldposition, moving);
+
     Animate(dt, moving);
     currentweapon->Update();
+
     if (hud.IsReady()) hud.Update();
-    if (IsKeyDown(KEY_ONE)) SetWeapon(MODE::HandPistol);
-    if (IsKeyDown(KEY_TWO)) SetWeapon(MODE::Laser);
-    if (IsKeyDown(KEY_THREE)) SetWeapon(MODE::FireExtinguisher);
-    if (IsKeyDown(KEY_FOUR)) ApplyGhost(true);
-    if (IsKeyDown(KEY_FIVE)) ApplyGhost(false);
-    if (IsKeyDown(KEY_SIX)) ApplyRicochet(true);
-    if (IsKeyDown(KEY_SEVEN)) ApplyRicochet(false);
-    if (IsKeyDown(KEY_EIGHT)) SetExplosive(true);
-    if (IsKeyDown(KEY_NINE)) SetExplosive(false);
+    if (hud.IsReady()) hud.Update();
     inventory.Update();
+    //Debug
+     if (IsKeyDown(KEY_ONE)) SetWeapon(MODE::HandPistol);
+     if (IsKeyDown(KEY_TWO)) SetWeapon(MODE::Laser);
+     if (IsKeyDown(KEY_THREE)) SetWeapon(MODE::FireExtinguisher);
+     if (IsKeyDown(KEY_FOUR)) ApplyGhost(true);
+     if (IsKeyDown(KEY_FIVE)) ApplyGhost(false);
+     if (IsKeyDown(KEY_SIX)) ApplyRicochet(true);
+     if (IsKeyDown(KEY_SEVEN)) ApplyRicochet(false);
+     if (IsKeyDown(KEY_EIGHT)) SetExplosive(true);
+     if (IsKeyDown(KEY_NINE)) SetExplosive(false);
+    if (IsKeyDown(KEY_O)) OneUseItem::KillAllEnemies(this);
+    if (IsKeyDown(KEY_M)) AddPoints(999);
 }
 void Player::InvincibleTimer(float &dt) {
     if (invincible) {
@@ -234,7 +269,18 @@ void Player::ApplyGhost(bool apply)
         weapon->SetGhost(apply);
     }
 }
+void Player::OnFloorChange()
+{
+    touchedItem = nullptr;
+    touchedkey = nullptr;
+    touchedstairs = nullptr;
+    roomsPtr = nullptr;
 
+    currentRoomId = -1;
+    lastRoomId = -1;
+    clearedRooms = 0;
+    activeRoomEnemies = 0;
+}
 void Player::ApplyRicochet(bool apply)
 {
     for (auto &weapon : weapons)
@@ -545,13 +591,35 @@ void Player::Recalculate()
     if (hp > maxHP) hp = maxHP;
 
 }
+
+void Player::InitMap(vector<unique_ptr<Room>>& rooms)
+{
+    roomsPtr=&rooms;
+    hud.InitMap(rooms, &GetCamera());
+}
+int Player::GetEnemiesInRoomById(int rid)
+{
+    if (!roomsPtr) return 0;
+    for (auto& r : *roomsPtr)
+    {
+        if (!r) continue;
+        if (r->getId() == rid) return r->GetEnemiesCount();
+    }
+    return 0;
+}
+
 void Player::UpdateRoomInfo()
 {
+
     if (!roomsPtr) return;
+
+    static double lastPrint = 0.0;
+    double now = GetTime();
+
 
     int active = -1;
     int cleared = 0;
-    int enemies = 0;
+    int enemiesInActive = 0;
 
     for (auto& r : *roomsPtr)
     {
@@ -560,7 +628,7 @@ void Player::UpdateRoomInfo()
         if (r->IsActive())
         {
             active = r->getId();
-            enemies = r->GetEnemiesCount();
+            enemiesInActive = r->GetEnemiesCount();
         }
 
         if (r->IsDiscovered() && r->GetEnemiesCount() <= 0)
@@ -569,7 +637,7 @@ void Player::UpdateRoomInfo()
 
     currentRoomId = active;
     clearedRooms = cleared;
-    activeRoomEnemies = enemies;
+    activeRoomEnemies = enemiesInActive;
 
     if (currentRoomId != lastRoomId)
     {
@@ -582,9 +650,7 @@ void Player::UpdateRoomInfo()
         lastRoomId = currentRoomId;
     }
 
-
     bool shouldFight = (currentRoomId != -1 && activeRoomEnemies > 0);
-
 
     if (shouldFight)
     {
@@ -595,18 +661,17 @@ void Player::UpdateRoomInfo()
             fightTime = 0.0f;
             history.clear();
         }
+        return;
     }
-    else
+    if (fightActive)
     {
-        if (fightActive)
-        {
-            fightActive = false;
-            fightRoomId = -1;
-            fightTime = 0.0f;
-            history.clear();
-        }
+        fightActive = false;
+        fightRoomId = -1;
+        fightTime = 0.0f;
+        history.clear();
     }
 }
+
 
 void Player::GiveInvincible(float sec)
 {
@@ -627,21 +692,33 @@ void Player::RecordHistory(float dt)
 
 void Player::Rewind3s()
 {
-    if (!fightActive) return;
-    if (fightTime < 4.0f) return;
     if (history.empty()) return;
 
     float target = fightTime - 3.0f;
-    HistState state = history.front();
 
-    for (auto& h : history)
-        if (h.t <= target) state = h;
+    int best = 0;
+    float bestDist = history[0].t - target;
+    if (bestDist < 0) bestDist = -bestDist;
 
-    position = state.pos;
-    hp = state.hp;
+    int n = (int)history.size();
+    for (int i = 1; i < n; i++)
+    {
+        float d = history[i].t - target;
+        if (d < 0) d = -d;
+        if (d < bestDist)
+        {
+            bestDist = d;
+            best = i;
+        }
+    }
 
-    Rectangle rectangle = { position.x, position.y, sprites[8].width*size/10, sprites[8].height*size/10 };
+    position = history[best].pos;
+    hp = history[best].hp;
+
+    Rectangle rectangle = { position.x, position.y, sprites[frame].width*size, sprites[frame].height*size };
     collider.SetRectangle(rectangle);
+    collider.SetFrame(frame);
+    collider.SetScale(size);
 }
 
 void Player::Blink()
@@ -740,6 +817,32 @@ void Player::AddTempEffect(Stats stat, Oper op, float value, float time)
     e.timer = time;
     tempEffects.push_back(e);
     Recalculate();
+}
+bool Player::TryRewind3s()
+{
+    if (!fightActive) return false;
+
+    if (fightTime < 4.0f) return false;
+
+    if (history.empty()) return false;
+
+    Rewind3s();
+    return true;
+}
+
+
+bool Player::TryBlink()
+{
+    Vector2 dir{0,0};
+    if (IsKeyDown(KEY_W)) dir.y -= 1;
+    if (IsKeyDown(KEY_S)) dir.y += 1;
+    if (IsKeyDown(KEY_A)) dir.x -= 1;
+    if (IsKeyDown(KEY_D)) dir.x += 1;
+
+    if (dir.x==0 && dir.y==0) return false;
+
+    Blink();
+    return true;
 }
 
 

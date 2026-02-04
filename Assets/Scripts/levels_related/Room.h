@@ -40,6 +40,7 @@ class Room
     bool activeroom;
     int enemiescount=0;
     bool discovered=false;
+    bool keycreated=false;
 public:
     Room(room_type type, int depth, int x, int y, int id);
     int getId(){return id;}
@@ -59,12 +60,13 @@ public:
         if (hasNeighbor(other)) return;
         neighbors.push_back(other);
     }
-    void Draw(Texture2D roomTex);
+    void Draw(Texture2D roomTex, int lvl);
     void SetDoors(vector<unique_ptr<Room>>& allRooms);
     vector<unique_ptr<Door>>& GetDoors() { return doors; }
     void FillRoom(Tag tag, int lvl);
     void PlaceBoss(Tag tag, int lvl);
     void FillTreasures(Tag tag, int lvl);
+    void FillStart(Tag tag, int lvl);
     int GetGridW(){return GRID_W;}
     int GetGridH(){return GRID_H;}
     Vector2 GetCellPosition(int i, int j);
@@ -77,6 +79,7 @@ public:
     int GetEnemiesCount(){return enemiescount;}
     bool IsDiscovered(){return discovered;}
     void FillShop(Tag tag, int lvl);
+    Asset* GetCell(int x, int y){return grid[x][y].get();}
     };
 
 

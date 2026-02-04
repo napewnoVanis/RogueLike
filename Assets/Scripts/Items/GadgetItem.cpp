@@ -37,28 +37,57 @@ int GadgetItem::GetRoomLeft(int clearedRooms) const
 bool GadgetItem::TryUse(Player* p, int roomId, int clearedRooms, bool clock)
 {
     if (!p) return false;
-
-    if (baseCooldown > 0 && cdTimer > 0) return false;
-
-    if (baseCooldown < 0 && !clock)
+    if (baseCooldown > 0)
     {
-        if (readyAtCleared > 0 && clearedRooms < readyAtCleared)
-            return false;
+        if (cdTimer > 0.0f) return false;
+    }
+    else if (baseCooldown < 0)
+    {
+        if (clock)
+        {
+            if (cdTimer > 0.0f) return false;
+        }
+        else
+        {
+            if (readyAtCleared > 0 && clearedRooms < readyAtCleared)
+                return false;
+        }
     }
 
-    if (baseCooldown < 0 && clock && cdTimer > 0)
-        return false;
+    bool used = false;
 
-    if (id == 42 || id == 43 || id == 46)
+    switch (id)
+    {
+    case 42:
+    case 43:
+    case 46:
         p->SetRoomGadget(id, roomId);
-    else if (id == 44)
-        p->Rewind3s();
-    else if (id == 45)
-        p->Blink();
-    else if (id == 47)
+        used = true;
+        break;
+
+    case 44:
+        used = p->TryRewind3s();
+        break;
+
+    case 45:
+        used = p->TryBlink();
+        break;
+
+    case 47:
         p->GiveInvincible(10.0f);
-    else if (id == 48)
+        used = true;
+        break;
+
+    case 48:
         p->ChemExplosion();
+        used = true;
+        break;
+
+    default:
+        return false;
+    }
+
+    if (!used) return false;
 
     if (baseCooldown > 0)
     {
@@ -72,6 +101,8 @@ bool GadgetItem::TryUse(Player* p, int roomId, int clearedRooms, bool clock)
 
     return true;
 }
+
+
 void GadgetItem::ResetCooldown()
 {
     cdTimer = 0.0f;

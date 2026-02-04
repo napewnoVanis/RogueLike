@@ -134,4 +134,35 @@ bool Inventory::UseOneUse()
     oneUseItem.reset();
     return true;
 }
+bool Inventory::RemoveItemById(int id)
+{
+    for (int i = (int)passiveItems.size() - 1; i >= 0; i--)
+    {
+        if (passiveItems[i] && passiveItems[i]->GetId() == id)
+        {
+            passiveItems.erase(passiveItems.begin() + i);
+            return true;
+        }
+    }
+
+    if (oneUseItem && oneUseItem->GetId() == id)
+    {
+        oneUseItem.reset();
+        return true;
+    }
+
+    if (gadgetItem && gadgetItem->GetId() == id)
+    {
+        gadgetItem.reset();
+        return true;
+    }
+
+    if (weaponItem && weaponItem->GetId() == id)
+    {
+        weaponItem.reset();
+        return true;
+    }
+
+    return false;
+}
 

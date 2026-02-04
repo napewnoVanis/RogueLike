@@ -59,8 +59,9 @@ Spider::Spider(float x, float y, int id, Room& room) : room(room)
     collider.Register();
 
     tag = Tag::Enemy;
-    hp = 10;
-    damage = 2;
+    maxHP = 6;
+    hp = 6;
+    damage = 1;
     player=nullptr;
 
     moving=false;

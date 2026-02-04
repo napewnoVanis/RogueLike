@@ -32,6 +32,7 @@ public:
     void Update() override;
     void Draw() override;
     bool UseOneUse();
+    bool RemoveItemById(int id);
 };
 
 

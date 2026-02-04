@@ -19,7 +19,9 @@ enum class Tag {
     Floor,
     Solid,
     Weapon,
-    Item
+    Item,
+    Key,
+    Stairs
 };
 class Asset {
 public:
@@ -31,6 +33,7 @@ public:
     virtual void Update() {}
     virtual void Draw() {}
     virtual void Initialize() {}
+    static void LoadEnemySprites(const std::string& folder, std::vector<Texture2D>*& out);
 protected:
     Tag tag=Tag::None;
     int frame=0;

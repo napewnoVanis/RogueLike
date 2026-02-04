@@ -19,15 +19,6 @@
       ]
     },
     {
-      "id": 1,
-      "name": "Pencil sharpener",
-      "desc": "Increase damage",
-      "icon": "Assets/Sprites/Items/penSh.png",
-      "effects": [
-        { "stat": "Damage", "op": "Add", "value": 2.0 }
-      ]
-    },
-    {
       "id": 2,
       "name": "Favorite pencil",
       "desc": "Increase speed",
@@ -80,7 +71,6 @@
       "icon": "Assets/Sprites/Items/Meal.png",
       "effects": [
         { "stat": "MaxHp", "op": "Mul", "value": 2 },
-        { "stat": "Hp", "op": "Mul", "value": 2 },
         { "stat": "Damage", "op": "Add", "value": 1 },
         { "stat": "WeaponSize", "op": "Add", "value": 1 },
         { "stat": "Size", "op": "Add", "value": 1 },
@@ -116,7 +106,6 @@
       "icon": "Assets/Sprites/Items/Jacket.png",
       "effects": [
         { "stat": "MaxHp", "op": "Mul", "value": 1.5 },
-        { "stat": "Hp", "op": "Mul", "value": 1.5 },
         { "stat": "Size", "op": "Mul", "value": 1.25 }
       ]
     },
@@ -137,7 +126,6 @@
       "icon": "Assets/Sprites/Items/backpack.png",
       "effects": [
         { "stat": "Damage", "op": "Mul", "value": 1.2 },
-        { "stat": "Hp", "op": "Mul", "value": 1.2 },
         { "stat": "MaxHp", "op": "Mul", "value": 1.2 },
         { "stat": "Size", "op": "Mul", "value": 1.2 },
         { "stat": "WeaponSize", "op": "Mul", "value": 1.2 },
@@ -183,7 +171,6 @@
       "desc": "Increase speed and attack speed but decrease max health",
       "icon": "Assets/Sprites/Items/MealHome.png",
       "effects": [
-        { "stat": "Hp", "op": "Mul", "value": 0.8 },
         { "stat": "MaxHp", "op": "Mul", "value": 0.8 },
         { "stat": "Speed", "op": "Mul", "value": 1.2 },
         { "stat": "AttackSpeed", "op": "Mul", "value": 1.3 }
@@ -195,8 +182,7 @@
       "desc": "Increase max health",
       "icon": "Assets/Sprites/Items/BioTB.png",
       "effects": [
-        { "stat": "MaxHp", "op": "Mul", "value": 2.5 },
-        { "stat": "Hp", "op": "Mul", "value": 2.5 }
+        { "stat": "MaxHp", "op": "Mul", "value": 2.5 }
       ]
     },
     {
@@ -247,7 +233,6 @@
       "icon": "Assets/Sprites/Items/Smartphone.png",
       "effects": [
         { "stat": "Size", "op": "Mul", "value": 0.5 },
-        { "stat": "Hp", "op": "Mul", "value": 0.5 },
         { "stat": "MaxHp", "op": "Mul", "value": 0.5 }
       ]
     },
@@ -291,14 +276,13 @@
       "icon": "Assets/Sprites/Items/HBTB.png",
       "effects": [
         { "stat": "Ghost", "op": "Set", "value": 1 },
-        { "stat": "Hp", "op": "Mul", "value": 1.2 },
         { "stat": "MaxHp", "op": "Mul", "value": 1.2 }
       ]
     },
     {
       "id": 27,
       "name": "Physics laboratory work on the topic of optics",
-      "desc": "So useless almost \"ghost\" subject. Your bullets now also ghost",
+      "desc": "Easy. You learned new trick",
       "icon": "Assets/Sprites/Items/Lab.png",
       "effects": [
         { "stat": "Ricochet", "op": "Set", "value": 1 }
@@ -334,10 +318,9 @@
     {
       "id": 31,
       "name": "Сorrector",
-      "desc": "Regen full health and enable passive regeneration",
+      "desc": "Enable passive regeneration",
       "icon": "Assets/Sprites/Items/Сorrector.png",
       "effects": [
-        { "stat": "Hp", "op": "Set", "value": 1 },
         { "stat": "Regen", "op": "Set", "value": 1 }
       ]
     },
@@ -411,7 +394,7 @@
     {
       "id": 40,
       "name": "Evacuation exit",
-      "desc": "Use it to return to the START with saved stats",
+      "desc": "Ragequit)))",
       "icon": "Assets/Sprites/Items/Evac.png",
       "effects": []
     },

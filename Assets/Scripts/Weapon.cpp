@@ -659,8 +659,10 @@ void HandPistol::Update()
 
 void HandPistol::Draw()
 {
+    Color c = DARKGRAY;
+    if (owner.GetTag()==Tag::Player) c = ORANGE;
     for (auto &b : bullets)
-        DrawCircleV(b.position, b.radius, DARKGRAY);
+        DrawCircleV(b.position, b.radius, c);
 
     DrawExplosionsOnce();
 }
@@ -890,7 +892,7 @@ void FireExtinguisher::Update()
                 {
                     if (CanDamage(owner.GetTag(), parent->GetTag()))
                     {
-                        float dealt = DealDamage(parent, damage*dt*attackSpeed, &owner, vampire);
+                        float dealt = DealDamage(parent, damage*dt*attackSpeed*7, &owner, vampire);
                         if (explosive && dealt > 0.0f)
                             SpawnExplosion(GetColliderCenter(c), dealt*0.5f, 120.0f*size, &owner, parent, vampire);
                     }
